@@ -14,6 +14,19 @@
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body>
+<script>
+// Error Handler - كشف الأخطاء
+window.onerror = function(msg, url, lineNo, columnNo, error) {
+    var errorMsg = 'خطأ في JavaScript:\n' + msg + '\nالسطر: ' + lineNo + '\nالعمود: ' + columnNo;
+    console.error(errorMsg);
+    alert(errorMsg);
+    return false;
+};
+
+// Console log للتأكد من تحميل الصفحة
+console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
+</script>
+
 <!-- SPLASH -->
 <div id="splash">
   <div class="splash-planet">🪐</div>
@@ -1118,6 +1131,7 @@
 
 <script>
 // =============================================
+console.log('📝 تحميل إعدادات Firebase...');
 const firebaseConfig = {
   apiKey: "AIzaSyABODvchmUCwBcVT_xiozRm-TVAoDJj7TQ",
   databaseURL: "https://mramr-83970-default-rtdb.firebaseio.com",
@@ -1128,8 +1142,21 @@ const firebaseConfig = {
   appId: "1:967335024967:web:b6fd477342825f68fa5462",
   measurementId: "G-6ENWFVZ7FV"
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  window.db = firebase.database();  // اجعل db global
+  console.log('✅ Firebase تم التحميل بنجاح');
+} catch (error) {
+  console.error('❌ خطأ في تحميل Firebase:', error);
+  alert('خطأ في الاتصال بقاعدة البيانات: ' + error.message);
+}
+
+// التأكد من db
+if (typeof db === 'undefined') {
+  console.error('❌ المتغير db غير معرّف!');
+  window.db = null;
+}
 
 // =============================================
 // CONSTANTS
@@ -3186,11 +3213,28 @@ function renderUnpaidList() {
   if (!listEl) return;
   if (labelEl) labelEl.textContent = formatMonthLabel(currentMonth);
   
-  // فقط الطلاب النشطون (استبعاد المغادرين)
+  // دالة للتحقق من أن الطالب كان مسجل في هذا الشهر
+  function wasStudentRegisteredInMonth(student, monthKey) {
+    if (!student.joinDate) {
+      // لو مفيش تاريخ انضمام، نفترض إنه كان موجود (للطلاب القدامى)
+      return true;
+    }
+    
+    // تحويل تاريخ الانضمام والشهر المطلوب لتنسيق قابل للمقارنة
+    const joinDate = new Date(student.joinDate);
+    const [year, month] = monthKey.split('_').map(Number);
+    const monthDate = new Date(year, month - 1, 1); // أول يوم في الشهر
+    
+    // الطالب يكون مسجل لو تاريخ انضمامه قبل أو في نفس الشهر
+    return joinDate <= monthDate;
+  }
+  
+  // فقط الطلاب النشطون (استبعاد المغادرين) والمسجلين في هذا الشهر أو قبله
   const unpaid = Object.values(students).filter(s =>
     isPrivateType(s.type) && 
     !s.feeExempt && 
     (s.status || 'active') === 'active' && // استبعاد المغادرين
+    wasStudentRegisteredInMonth(s, currentMonth) && // التحقق من تاريخ التسجيل
     !(monthData[s.id] && monthData[s.id].paid)
   );
   
@@ -3201,7 +3245,11 @@ function renderUnpaidList() {
   }
   listEl.innerHTML = unpaid.map(s =>
     `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
-      <div><strong>${s.name}</strong> <span style="color:var(--text-muted);font-size:0.82rem">${s.grade}</span></div>
+      <div>
+        <strong>${s.name}</strong> 
+        <span style="color:var(--text-muted);font-size:0.82rem">${s.grade}</span>
+        ${s.joinDate ? `<span style="color:var(--text-muted);font-size:0.75rem;margin-right:6px">(انضم: ${s.joinDate})</span>` : ''}
+      </div>
       <button class="btn btn-xs btn-warning" onclick="openPayModal('${s.id}')"><i class="fas fa-money-bill-wave"></i> تسجيل دفع</button>
     </div>`
   ).join('');
@@ -3331,9 +3379,11 @@ function renderArchiveTable() {
       </div>
     </div>`;
 }
+console.log('✅ تم تحميل: CONSTANTS & UTILS');
 </script>
 
 <script>
+console.log('📝 بدء تحميل: FIREBASE DATA LOADING');
 // =============================================
 // FIREBASE DATA LOADING
 // =============================================
@@ -4239,10 +4289,20 @@ function renderStudentsTable() {
       const studentRankObj = ranks[s.grade]?.find(r => r.id === s.id);
       const actualRank = studentRankObj ? studentRankObj.rank : (rank + 1);
       
-      if (actualRank === 1) rankTxt = '🥇';
-      else if (actualRank === 2) rankTxt = '🥈';
-      else if (actualRank === 3) rankTxt = '🥉';
-      else rankTxt = `#${actualRank}`;
+      // حساب عدد الطلاب في نفس المركز
+      const gradeRanks = ranks[s.grade] || [];
+      const sameRankCount = gradeRanks.filter(r => r.rank === actualRank).length;
+      const isDuplicate = sameRankCount > 1;
+      
+      if (actualRank === 1) {
+        rankTxt = isDuplicate ? '🥇 م' : '🥇';
+      } else if (actualRank === 2) {
+        rankTxt = isDuplicate ? '🥈 م' : '🥈';
+      } else if (actualRank === 3) {
+        rankTxt = isDuplicate ? '🥉 م' : '🥉';
+      } else {
+        rankTxt = `#${actualRank}`;
+      }
     }
     
     const payCell = isPrivateType(s.type)
@@ -4429,9 +4489,29 @@ function getRankText(rankIdx, grade, forWA, s) {
   const studentRank = gradeRanks.find(r => r.id === s?.id);
   const actualRank = studentRank ? studentRank.rank : (rankIdx + 1);
   
-  if (actualRank === 1) return `🥇 ${lbl.rank1} في ${grade}`;
-  if (actualRank === 2) return `🥈 ${lbl.rank2} في ${grade}`;
-  if (actualRank === 3) return `🥉 ${lbl.rank3} في ${grade}`;
+  // حساب عدد الطلاب في نفس المركز
+  const sameRankCount = gradeRanks.filter(r => r.rank === actualRank).length;
+  const isDuplicate = sameRankCount > 1;
+  
+  // النصوص الأساسية
+  const rankNames = {
+    1: lbl.rank1,
+    2: lbl.rank2,
+    3: lbl.rank3
+  };
+  
+  if (actualRank === 1) {
+    const rankText = isDuplicate ? `${rankNames[1]} مكرر` : rankNames[1];
+    return `🥇 ${rankText} في ${grade}`;
+  }
+  if (actualRank === 2) {
+    const rankText = isDuplicate ? `${rankNames[2]} مكرر` : rankNames[2];
+    return `🥈 ${rankText} في ${grade}`;
+  }
+  if (actualRank === 3) {
+    const rankText = isDuplicate ? `${rankNames[3]} مكرر` : rankNames[3];
+    return `🥉 ${rankText} في ${grade}`;
+  }
   
   // خارج الـ 3 الأوائل
   const encouragements = [
@@ -4505,6 +4585,16 @@ function computeRanks(monthKey) {
       return { id: s.id, name: s.name, score: totalScore };
     });
     scored.sort((a,b) => b.score - a.score);
+    
+    // إضافة المركز الفعلي مع مراعاة التساوي
+    let currentRank = 1;
+    for (let i = 0; i < scored.length; i++) {
+      if (i > 0 && scored[i].score < scored[i - 1].score) {
+        currentRank = i + 1; // المركز الجديد = الموقع الحالي + 1
+      }
+      scored[i].rank = currentRank;
+    }
+    
     result[grade] = scored;
   });
   
@@ -4551,12 +4641,12 @@ function renderHonorRoll() {
       const all = ranks[grade] || [];
       
       // نجيب كل الطلاب اللي مراكزهم 1 أو 2 أو 3 (مش أول 3 طلاب بس)
-      const top3 = all.filter(s => s.rank <= 3);
+      const top3 = all.filter(s => s.rank && s.rank <= 3);
       
       // نحسب كل مركز كام مرة متكرر
       const rankCounts = {};
       top3.forEach(s => {
-        rankCounts[s.rank] = (rankCounts[s.rank] || 0) + 1;
+        if (s.rank) rankCounts[s.rank] = (rankCounts[s.rank] || 0) + 1;
       });
       
       // عداد لكل مركز عشان نعرف ده أول ظهور ولا تاني
@@ -4572,6 +4662,7 @@ function renderHonorRoll() {
       } else {
         top3.forEach((s, i) => {
           if (s.score === 0 && i > 0) return;
+          if (!s.rank) return; // تجاهل لو مفيش rank
           
           // تحديد الميدالية والـstyle حسب المركز الفعلي
           const rankIdx = s.rank - 1; // 0-indexed للألوان
@@ -4579,7 +4670,7 @@ function renderHonorRoll() {
           const color = rankColors[rankIdx] || '#6c757d';
           
           // زيادة عداد المركز
-          rankOccurrence[s.rank]++;
+          rankOccurrence[s.rank] = (rankOccurrence[s.rank] || 0) + 1;
           
           // تحديد النص: "الأول" أو "الأول مكرر" أو "الثاني" إلخ
           const rankNames = {
@@ -4588,17 +4679,12 @@ function renderHonorRoll() {
             3: 'الثالث'
           };
           const baseName = rankNames[s.rank] || `المركز ${s.rank}`;
-          const isDuplicate = rankCounts[s.rank] > 1;
-          const isFirstOccurrence = rankOccurrence[s.rank] === 1;
+          const isDuplicate = (rankCounts[s.rank] || 0) > 1;
           
           let rankLabel = '';
           if (isDuplicate) {
-            // لو المركز متكرر
-            if (isFirstOccurrence) {
-              rankLabel = baseName; // أول واحد: "الأول"
-            } else {
-              rankLabel = `${baseName} مكرر`; // الباقيين: "الأول مكرر"
-            }
+            // لو المركز متكرر - كل الطلاب ياخدوا "مكرر" (بما فيهم الأول)
+            rankLabel = `${baseName} مكرر`;
           } else {
             // لو المركز مش متكرر
             rankLabel = baseName;
@@ -5514,10 +5600,11 @@ function sendDailyReport(studentId) {
   
   // الدرجة تتبع رقم الحصة (حصة 3 → درجة اختبار 3)
   const score     = exams[`e${targetSession}`];
-  const scoreText = (score != null && score !== '') ? `${score}` : 'لم يُسجل بعد';
+  const hasScore  = score != null && score !== '';
+  const scoreText = hasScore ? `${score}` : 'لم يُسجل بعد';
   
   // سطر الدرجة - فقط لو الامتحان موجود (maxScore > 0)
-  const scoreLine = maxScore > 0 ? `\n• درجة اختبار حصة ${targetSession}: *${scoreText} / ${maxScore}*` : '';
+  const scoreLine = maxScore > 0 ? `\n• درجة اختبار حصة ${targetSession}: *${scoreText}${hasScore ? ' / ' + maxScore : ''}*` : '';
   
   const sessionDate = md.sessionDates?.[`s${targetSession}`] || '';
   const dateDisplay = sessionDate
@@ -5568,10 +5655,19 @@ function sendMonthlyReport(studentId) {
     const actualRank = studentRankObj ? studentRankObj.rank : (rankIdx + 1);
     const lbl = studentLabel(s);
     
-    if (actualRank === 1) rankTxt = `🥇 ${lbl.rank1} في ${s.grade}`;
-    else if (actualRank === 2) rankTxt = `🥈 ${lbl.rank2} في ${s.grade}`;
-    else if (actualRank === 3) rankTxt = `🥉 ${lbl.rank3} في ${s.grade}`;
-    else rankTxt = `المركز ${actualRank} في ${s.grade}`;
+    // حساب عدد الطلاب في نفس المركز
+    const sameRankCount = gradeRanks.filter(r => r.rank === actualRank).length;
+    const isDuplicate = sameRankCount > 1;
+    
+    if (actualRank === 1) {
+      rankTxt = isDuplicate ? `🥇 ${lbl.rank1} مكرر في ${s.grade}` : `🥇 ${lbl.rank1} في ${s.grade}`;
+    } else if (actualRank === 2) {
+      rankTxt = isDuplicate ? `🥈 ${lbl.rank2} مكرر في ${s.grade}` : `🥈 ${lbl.rank2} في ${s.grade}`;
+    } else if (actualRank === 3) {
+      rankTxt = isDuplicate ? `🥉 ${lbl.rank3} مكرر في ${s.grade}` : `🥉 ${lbl.rank3} في ${s.grade}`;
+    } else {
+      rankTxt = `المركز ${actualRank} في ${s.grade}`;
+    }
   }
   
   const attendance = countAttendance(md);
@@ -5987,6 +6083,18 @@ function doSendScheduleToAll() {
 function renderStats() {
   const container = document.getElementById('statsContent');
   if (!container) return;
+  
+  // دالة للتحقق من أن الطالب كان مسجل في هذا الشهر
+  function wasStudentRegisteredInMonth(student, monthKey) {
+    if (!student.joinDate) {
+      return true; // الطلاب القدامى
+    }
+    const joinDate = new Date(student.joinDate);
+    const [year, month] = monthKey.split('_').map(Number);
+    const monthDate = new Date(year, month - 1, 1);
+    return joinDate <= monthDate;
+  }
+  
   // Active students only (exclude left)
   const activeStudents = Object.values(students).filter(s => (s.status||'active') === 'active');
   const leftStudents   = Object.values(students).filter(s => s.status === 'left');
@@ -5995,11 +6103,20 @@ function renderStats() {
   const home_    = activeStudents.filter(s => s.type === 'home').length;
   const center   = activeStudents.filter(s => s.type === 'center').length;
   
-  // الطلاب اللي دفعوا (من البرايفيت والمنزل، بدون المعفيين)
-  const paid = activeStudents.filter(s => isPrivateType(s.type) && !s.feeExempt && monthData[s.id]?.paid).length;
+  // الطلاب اللي دفعوا (من البرايفيت والمنزل، بدون المعفيين، والمسجلين في هذا الشهر)
+  const paid = activeStudents.filter(s => 
+    isPrivateType(s.type) && 
+    !s.feeExempt && 
+    wasStudentRegisteredInMonth(s, currentMonth) &&
+    monthData[s.id]?.paid
+  ).length;
   
-  // كل البرايفيت والمنزل النشطين (بدون المعفيين)
-  const allPrivate = activeStudents.filter(s => isPrivateType(s.type) && !s.feeExempt).length;
+  // كل البرايفيت والمنزل النشطين (بدون المعفيين والمسجلين في هذا الشهر)
+  const allPrivate = activeStudents.filter(s => 
+    isPrivateType(s.type) && 
+    !s.feeExempt &&
+    wasStudentRegisteredInMonth(s, currentMonth)
+  ).length;
   
   let html = `<div class="stats-grid">
     <div class="stat-card stat-accent"><div class="stat-icon">👥</div><div class="stat-val">${total}</div><div class="stat-label">الطلاب النشطون</div></div>
@@ -6017,11 +6134,20 @@ function renderStats() {
     const gHome     = gs.filter(s => s.type === 'home').length;
     const gCenter   = gs.filter(s => s.type === 'center').length;
     
-    // الطلاب اللي دفعوا في هذا الصف (بدون المعفيين)
-    const gPaid = gs.filter(s => isPrivateType(s.type) && !s.feeExempt && monthData[s.id]?.paid).length;
+    // الطلاب اللي دفعوا في هذا الصف (بدون المعفيين والمسجلين في هذا الشهر)
+    const gPaid = gs.filter(s => 
+      isPrivateType(s.type) && 
+      !s.feeExempt && 
+      wasStudentRegisteredInMonth(s, currentMonth) &&
+      monthData[s.id]?.paid
+    ).length;
     
-    // كل البرايفيت والمنزل في هذا الصف (بدون المعفيين)
-    const gAllPriv = gs.filter(s => isPrivateType(s.type) && !s.feeExempt).length;
+    // كل البرايفيت والمنزل في هذا الصف (بدون المعفيين والمسجلين في هذا الشهر)
+    const gAllPriv = gs.filter(s => 
+      isPrivateType(s.type) && 
+      !s.feeExempt &&
+      wasStudentRegisteredInMonth(s, currentMonth)
+    ).length;
     if (!gs.length) return;
     html += `<div class="card">
       <div class="card-header"><span class="card-title"><i class="fas fa-users" style="color:var(--accent)"></i> ${grade}</span><span class="badge badge-accent">${gs.length} طالب</span></div>
@@ -6853,10 +6979,19 @@ function buildParentStudentCard(id) {
       const studentRankObj = gradeRanks.find(r => r.id === id);
       const actualRank = studentRankObj ? studentRankObj.rank : (rankIdx + 1);
       
-      if (actualRank === 1) rankTxt = `🥇 الأول في ${s.grade}`;
-      else if (actualRank === 2) rankTxt = `🥈 الثاني في ${s.grade}`;
-      else if (actualRank === 3) rankTxt = `🥉 الثالث في ${s.grade}`;
-      else rankTxt = `المركز #${actualRank} في ${s.grade}`;
+      // حساب عدد الطلاب في نفس المركز
+      const sameRankCount = gradeRanks.filter(r => r.rank === actualRank).length;
+      const isDuplicate = sameRankCount > 1;
+      
+      if (actualRank === 1) {
+        rankTxt = isDuplicate ? `🥇 الأول مكرر في ${s.grade}` : `🥇 الأول في ${s.grade}`;
+      } else if (actualRank === 2) {
+        rankTxt = isDuplicate ? `🥈 الثاني مكرر في ${s.grade}` : `🥈 الثاني في ${s.grade}`;
+      } else if (actualRank === 3) {
+        rankTxt = isDuplicate ? `🥉 الثالث مكرر في ${s.grade}` : `🥉 الثالث في ${s.grade}`;
+      } else {
+        rankTxt = `المركز #${actualRank} في ${s.grade}`;
+      }
     } else {
       rankTxt = getRankText(rankIdx, s.grade, false, s);
     }
