@@ -536,7 +536,8 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
               <tbody id="booksBody"></tbody>
             </table>
           </div>
-        </div>
+        </div
+      
         <!-- /Books Tracking -->
         <!-- Observer Accounts -->
         <div class="card" style="margin-top:16px;border-color:rgba(88,166,255,0.4)">
@@ -554,7 +555,7 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
         <div class="card wa-group-links-card" style="margin-top:16px">
           <div class="card-header">
             <span class="card-title"><i class="fab fa-whatsapp" style="color:#25d366"></i> لينكات جروبات الواتساب</span>
-            <button class="btn btn-xs btn-secondary" onclick="saveWAGroupLinks()"><i class="fas fa-save"></i> حفظ</button>
+            <button class="btn btn-xs btn-scondary" onclick="saveWAGroupLinks()"><i class="fas fa-save"></i> حفظ</button>
           </div>
           <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:16px">ضع رابط جروب واتساب لكل مرحلة — سيظهر لولي الأمر زر "انضمام للجروب" تلقائياً.</p>
           <div id="wa-group-links-list"></div>
@@ -6479,6 +6480,10 @@ function renderIncomes() {
   
   // 💰 الرصيد التراكمي (كل الإيرادات - كل المصروفات من البداية)
   const allIncomes = list.reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
+  
+  // 🔢 حساب كل الإيرادات التلقائية (دخل الطلاب) وكل الإيرادات اليدوية من البداية
+  const allAutoIncomes = list.filter(i => i.autoFromPay).reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
+  const allManualIncomes = list.filter(i => !i.autoFromPay).reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
   const allExpenses = Object.values(expenses || {}).reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
   const cumulativeBalance = allIncomes - allExpenses;
   
@@ -6562,8 +6567,15 @@ function renderIncomes() {
     .filter(s => isPrivateType(s.type) && !s.feeExempt && (s.status||'active')==='active')
     .reduce((sum, s) => sum + (parseFloat(s.monthlyFee)||0), 0);
   const remaining = expectedRevenue - autoTotal; // المتبقي لم يدفع بعد
-
   statsEl.innerHTML = `
+    <div class="stat-card" style="border-color:rgba(76,175,80,0.7);box-shadow:0 0 25px rgba(76,175,80,0.4);background:linear-gradient(135deg, rgba(76,175,80,0.25) 0%, rgba(56,142,60,0.18) 100%)">
+      <div class="stat-icon" style="font-size:2.8rem">💰</div>
+      <div class="stat-val" style="font-size:2.4rem;font-weight:900;color:#2e7d32">${monthTotal.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label" style="font-weight:800;font-size:1.1rem;color:#1b5e20">دخل شهري — ${formatMonthLabel(currentMonth)}</div>
+      <div style="font-size:0.75rem;color:#1b5e20;margin-top:4px;font-weight:600;opacity:0.85">
+        إجمالي الدخل بدون خصومات
+      </div>
+    </div>
     <div class="stat-card" style="border-color:rgba(255,193,7,0.6);box-shadow:0 0 20px rgba(255,193,7,0.3);background:linear-gradient(135deg, rgba(255,193,7,0.15) 0%, rgba(255,152,0,0.15) 100%)">
       <div class="stat-icon" style="font-size:2.2rem">🏦</div>
       <div class="stat-val" style="font-size:2rem;font-weight:900;color:#f57c00">${balanceUpToNow.toLocaleString('ar-EG')} ج</div>
@@ -6577,14 +6589,6 @@ function renderIncomes() {
           <span>${currentMonthNet >= 0 ? '➕' : '➖'} صافي ${formatMonthLabel(currentMonth)}:</span>
           <span style="font-weight:600;color:${currentMonthNet >= 0 ? 'var(--success)' : 'var(--danger)'}">${currentMonthNet.toLocaleString('ar-EG')} ج</span>
         </div>
-      </div>
-    </div>
-    <div class="stat-card stat-success" style="border-color:rgba(63,185,80,0.5);box-shadow:0 0 12px rgba(63,185,80,0.12)">
-      <div class="stat-icon" style="font-size:2rem">💰</div>
-      <div class="stat-val" style="font-size:1.8rem;font-weight:800">${monthTotal.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label" style="font-weight:700">إجمالي إيرادات ${formatMonthLabel(currentMonth)}</div>
-      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:4px">
-        ⚡ ${autoTotal.toLocaleString('ar-EG')} ج (طلاب) + 📋 ${manualTotal.toLocaleString('ar-EG')} ج (يدوي)
       </div>
     </div>
     <div class="stat-card stat-danger">
