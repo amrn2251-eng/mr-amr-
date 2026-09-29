@@ -69,7 +69,7 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
     <div id="parentLoginForm" style="display:none">
       <div style="background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.25);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:16px;font-size:0.85rem;color:var(--text-secondary)">
         <i class="fas fa-shield-check" style="color:var(--accent)"></i>
-        <strong>نظام التحقق:</strong> سيُطلب منك إدخال آخر 4 أرقام من رقم الواتساب المسجل للتأكد من هويتك
+        <strong>نظام التحقق:</strong> سيُطلب منك إدخال آخر 4 أرقام من رقم الواتساب المسجل للتأكد من هويتك (إذا لم يكن مسجل، سيُطلب منك إدخال كود الطالب)
       </div>
       <div style="display:flex;background:var(--bg-secondary);border-radius:var(--radius-sm);padding:3px;margin-bottom:14px;gap:2px">
         <button id="parentByPhone" class="btn btn-primary" style="flex:1;font-size:0.85rem;padding:7px" onclick="switchParentSearch('phone')">
@@ -226,7 +226,7 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
             <thead>
               <tr>
                 <th>#</th><th>الاسم</th><th>الصف</th><th>الكود</th>
-                <th>النوع</th><th>الدفع</th><th>الحضور</th><th>مجموع الدرجات</th><th>المركز</th><th>إجراءات</th>
+                <th>النوع</th><th>الدفع</th><th style="background:rgba(255,193,7,0.1);font-weight:800">📄 ورق امتحانات</th><th>الحضور</th><th>مجموع الدرجات</th><th>المركز</th><th>إجراءات</th>
               </tr>            </thead>
             <tbody id="studentsBody"></tbody>
           </table>
@@ -1579,23 +1579,35 @@ function doSimpleVerify(studentId, searchMode) {
     
     const studentPhone = s.phone || '';
     const studentLast4 = studentPhone.slice(-4);
+    const studentCode = s.code || '';
+    const codeLast4 = studentCode.slice(-4);
     
+    // إذا لم يكن هناك رقم واتساب، استخدم آخر 4 أرقام من الكود
     if (studentPhone === 'none' || !studentPhone) {
-      err.textContent = 'لا يوجد رقم واتساب مسجل';
-      err.style.display = 'block';
-      return;
-    }
-    
-    if (studentLast4 !== last4) {
-      err.textContent = '❌ الأرقام غير صحيحة';
-      err.style.display = 'block';
-      const inp = document.getElementById('verifyLast4Input');
-      if (inp) {
-        inp.value = '';
-        inp.style.animation = 'shake 0.5s';
-        setTimeout(() => { inp.style.animation = ''; inp.focus(); }, 500);
+      if (codeLast4 !== last4) {
+        err.textContent = '❌ الأرقام غير صحيحة (آخر 4 أرقام من كود الطالب)';
+        err.style.display = 'block';
+        const inp = document.getElementById('verifyLast4Input');
+        if (inp) {
+          inp.value = '';
+          inp.style.animation = 'shake 0.5s';
+          setTimeout(() => { inp.style.animation = ''; inp.focus(); }, 500);
+        }
+        return;
       }
-      return;
+    } else {
+      // لديه رقم واتساب، تحقق منه
+      if (studentLast4 !== last4) {
+        err.textContent = '❌ الأرقام غير صحيحة';
+        err.style.display = 'block';
+        const inp = document.getElementById('verifyLast4Input');
+        if (inp) {
+          inp.value = '';
+          inp.style.animation = 'shake 0.5s';
+          setTimeout(() => { inp.style.animation = ''; inp.focus(); }, 500);
+        }
+        return;
+      }
     }
     
     err.style.display = 'none';
@@ -1765,6 +1777,12 @@ function showStudentVerificationModal(student) {
   const existing = document.getElementById('studentVerifyModal');
   if (existing) existing.remove();
   
+  const studentPhone = student.phone || '';
+  const hasPhone = studentPhone && studentPhone !== 'none';
+  const verificationMessage = hasPhone 
+    ? 'للتأكد من هويتك، أدخل آخر 4 أرقام من رقم ولي الأمر'
+    : 'للتأكد من هويتك، أدخل آخر 4 أرقام من كود الطالب';
+  
   const modal = document.createElement('div');
   modal.id = 'studentVerifyModal';
   modal.className = 'modal-backdrop open';
@@ -1781,11 +1799,11 @@ function showStudentVerificationModal(student) {
           مرحباً ${student.name}
         </div>
         <div style="font-size:0.85rem;color:var(--text-secondary)">
-          للتأكد من هويتك، أدخل آخر 4 أرقام من رقم ولي الأمر
+          ${verificationMessage}
         </div>
       </div>
       <div class="form-group">
-        <label style="font-weight:600">آخر 4 أرقام من رقم ولي الأمر <span style="color:var(--danger)">*</span></label>
+        <label style="font-weight:600">${hasPhone ? 'آخر 4 أرقام من رقم ولي الأمر' : 'آخر 4 أرقام من كود الطالب'} <span style="color:var(--danger)">*</span></label>
         <input type="text" id="verifyLast4" class="form-control" 
           placeholder="مثال: 6672" 
           maxlength="4"
@@ -1823,16 +1841,33 @@ function verifyStudentPhone(studentId) {
   
   const studentPhone = s.phone || '';
   const studentLast4 = studentPhone.slice(-4);
+  const studentCode = s.code || '';
+  const codeLast4 = studentCode.slice(-4);
   
-  if (studentPhone === 'none' || studentLast4 !== last4) {
-    errEl.innerHTML = '<i class="fas fa-times-circle"></i> الأرقام غير صحيحة<br><span style="font-size:0.8rem">تأكد من آخر 4 أرقام من رقم ولي الأمر</span>';
-    errEl.style.display = 'block';
-    
-    // تأثير اهتزاز للحقل
-    const input = document.getElementById('verifyLast4');
-    input.style.animation = 'shake 0.5s';
-    setTimeout(() => { input.style.animation = ''; input.value = ''; input.focus(); }, 500);
-    return;
+  // إذا لم يكن هناك رقم واتساب، استخدم آخر 4 أرقام من الكود
+  if (studentPhone === 'none' || !studentPhone) {
+    if (codeLast4 !== last4) {
+      errEl.innerHTML = '<i class="fas fa-times-circle"></i> الأرقام غير صحيحة<br><span style="font-size:0.8rem">تأكد من آخر 4 أرقام من كود الطالب</span>';
+      errEl.style.display = 'block';
+      
+      // تأثير اهتزاز للحقل
+      const input = document.getElementById('verifyLast4');
+      input.style.animation = 'shake 0.5s';
+      setTimeout(() => { input.style.animation = ''; input.value = ''; input.focus(); }, 500);
+      return;
+    }
+  } else {
+    // لديه رقم واتساب، تحقق منه
+    if (studentLast4 !== last4) {
+      errEl.innerHTML = '<i class="fas fa-times-circle"></i> الأرقام غير صحيحة<br><span style="font-size:0.8rem">تأكد من آخر 4 أرقام من رقم ولي الأمر</span>';
+      errEl.style.display = 'block';
+      
+      // تأثير اهتزاز للحقل
+      const input = document.getElementById('verifyLast4');
+      input.style.animation = 'shake 0.5s';
+      setTimeout(() => { input.style.animation = ''; input.value = ''; input.focus(); }, 500);
+      return;
+    }
   }
   
   // نجح التحقق - الدخول للامتحانات
@@ -4224,6 +4259,32 @@ function confirmUnpay(id) {
       toast('❌ فشل إلغاء الدفع','error');
     });
 }
+
+// =============================================
+// TOGGLE EXAM PAPER PAYMENT
+// =============================================
+function toggleExamPaper(studentId, newStatus) {
+  const s = students[studentId];
+  if (!s) {
+    toast('خطأ: طالب غير موجود','error');
+    return;
+  }
+  
+  const statusText = newStatus ? 'مدفوع' : 'غير مدفوع';
+  
+  db.ref(`monthData/${currentMonth}/${studentId}`).update({ examPaperPaid: newStatus })
+    .then(() => {
+      toast(`✅ تم تحديث حالة ورق الامتحانات إلى: ${statusText}`,'success');
+      // تحديث البيانات المحلية
+      if (!monthData[studentId]) monthData[studentId] = {};
+      monthData[studentId].examPaperPaid = newStatus;
+      renderStudentsTable();
+    })
+    .catch(err => {
+      console.error('خطأ في تحديث حالة ورق الامتحانات:', err);
+      toast('❌ فشل تحديث حالة ورق الامتحانات','error');
+    });
+}
 </script>
 
 <script>
@@ -4253,7 +4314,7 @@ function renderStudentsTable() {
     return (a.name||'').localeCompare(b.name||'', 'ar');
   });
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state"><i class="fas fa-users"></i><p>لا يوجد طلاب</p></div></td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11"><div class="empty-state"><i class="fas fa-users"></i><p>لا يوجد طلاب</p></div></td></tr>`;
     return;
   }
   // Compute ranks per grade
@@ -4314,6 +4375,10 @@ function renderStudentsTable() {
           : `<button class="btn btn-sm btn-warning" onclick="openPayModal('${s.id}')"><i class="fas fa-money-bill-wave"></i> ${s.monthlyFee?s.monthlyFee+' ج':''}</button>`))
       : `<span class="badge badge-secondary">${s.centerName ? s.centerName : 'سنتر'}</span>`;
     
+    const examPaperCell = md.examPaperPaid 
+      ? `<span class="badge badge-success" style="cursor:pointer;font-size:0.8rem" onclick="toggleExamPaper('${s.id}', false)" title="✓ مدفوع - اضغط للإلغاء"><i class="fas fa-check-circle"></i> ✓</span>`
+      : `<button class="btn btn-sm btn-warning" onclick="toggleExamPaper('${s.id}', true)" style="font-size:0.75rem;padding:4px 10px" title="اضغط لتسجيل الدفع"><i class="fas fa-file-invoice-dollar"></i> دفع</button>`;
+    
     const scoreDisplay = isExamsOnlyStudent ? '<span style="color:var(--text-muted)">—</span>' : `<strong>${totalScore.toFixed(1)}</strong>/${totalMaxScore}`;
     
     return `<tr style="${isLeft?'opacity:0.5;':''}">
@@ -4327,6 +4392,7 @@ function renderStudentsTable() {
       <td><code style="background:var(--bg-card2);padding:2px 8px;border-radius:4px">${s.customCode||'-'}</code></td>
       <td><span class="badge ${typeLabel(s.type).badge}" style="font-size:0.75rem">${typeLabel(s.type).icon} ${typeLabel(s.type).text}</span></td>
       <td>${isLeft ? '<span class="badge badge-secondary">—</span>' : payCell}</td>
+      <td>${isLeft ? '<span class="badge badge-secondary">—</span>' : examPaperCell}</td>
       <td><span class="${attendance>0?'badge badge-success':'badge badge-secondary'}">${attendance}/8</span></td>
       <td>${scoreDisplay}</td>
       <td>${isLeft || isExamsOnlyStudent ? '<span style="color:var(--text-muted);font-size:0.8rem">—</span>' : rankTxt}</td>
@@ -4412,6 +4478,10 @@ function openStudentDetail(id) {
         ? `<span class="badge badge-success">مدفوع ${md.payDate||''}</span> <button class="btn btn-xs btn-danger" onclick="confirmUnpay('${s.id}');closeModal('studentDetailModal')"><i class="fas fa-undo"></i> إلغاء</button>`
         : `<span class="badge badge-danger">غير مدفوع</span> <button class="btn btn-xs btn-warning" onclick="openPayModal('${s.id}');closeModal('studentDetailModal')"><i class="fas fa-money-bill-wave"></i> تسجيل</button>`
       }</span></div>`:''}
+    <div class="info-row"><span class="info-label">ورق الامتحانات</span><span class="info-val">${md.examPaperPaid
+        ? `<span class="badge badge-success">مدفوع ✓</span> <button class="btn btn-xs btn-secondary" onclick="toggleExamPaper('${s.id}', false);closeModal('studentDetailModal')"><i class="fas fa-undo"></i> إلغاء</button>`
+        : `<span class="badge badge-warning">غير مدفوع</span> <button class="btn btn-xs btn-success" onclick="toggleExamPaper('${s.id}', true);closeModal('studentDetailModal')"><i class="fas fa-check"></i> تسجيل</button>`
+      }</span></div>
     <div style="margin-top:10px"><div style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:6px">الحضور:</div>${sessHtml}</div>
     ${!isExamsOnlyStudent ? `<div style="margin-top:10px"><div style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:6px">الدرجات:</div>${examHtml}</div>` : ''}
     ${!isExamsOnlyStudent ? `<div class="info-row" style="margin-top:10px"><span class="info-label">المركز</span><span class="info-val">${rankTxt}</span></div>` : ''}
@@ -6567,6 +6637,10 @@ function renderIncomes() {
     .filter(s => isPrivateType(s.type) && !s.feeExempt && (s.status||'active')==='active')
     .reduce((sum, s) => sum + (parseFloat(s.monthlyFee)||0), 0);
   const remaining = expectedRevenue - autoTotal; // المتبقي لم يدفع بعد
+  
+  // الدخل الشهري الإجمالي المتوقع = دخل الطلاب + الإيرادات اليدوية المسجلة
+  const totalExpectedMonthlyRevenue = expectedRevenue + manualTotal;
+  
   statsEl.innerHTML = `
     <div class="stat-card" style="border-color:rgba(76,175,80,0.7);box-shadow:0 0 25px rgba(76,175,80,0.4);background:linear-gradient(135deg, rgba(76,175,80,0.25) 0%, rgba(56,142,60,0.18) 100%)">
       <div class="stat-icon" style="font-size:2.8rem">💰</div>
@@ -6574,6 +6648,21 @@ function renderIncomes() {
       <div class="stat-label" style="font-weight:800;font-size:1.1rem;color:#1b5e20">دخل شهري — ${formatMonthLabel(currentMonth)}</div>
       <div style="font-size:0.75rem;color:#1b5e20;margin-top:4px;font-weight:600;opacity:0.85">
         إجمالي الدخل بدون خصومات
+      </div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(156,39,176,0.6);box-shadow:0 0 20px rgba(156,39,176,0.3);background:linear-gradient(135deg, rgba(156,39,176,0.15) 0%, rgba(123,31,162,0.15) 100%)">
+      <div class="stat-icon" style="font-size:2.2rem">🎯</div>
+      <div class="stat-val" style="font-size:2rem;font-weight:900;color:#7b1fa2">${totalExpectedMonthlyRevenue.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label" style="font-weight:700;font-size:1rem">الدخل الشهري الإجمالي المتوقع</div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,0.1)">
+        <div style="display:flex;justify-content:space-between;margin-bottom:2px">
+          <span>👥 دخل الطلاب (متوقع):</span>
+          <span style="font-weight:600">${expectedRevenue.toLocaleString('ar-EG')} ج</span>
+        </div>
+        <div style="display:flex;justify-content:space-between">
+          <span>📋 إيرادات يدوية (مسجلة):</span>
+          <span style="font-weight:600">${manualTotal.toLocaleString('ar-EG')} ج</span>
+        </div>
       </div>
     </div>
     <div class="stat-card" style="border-color:rgba(255,193,7,0.6);box-shadow:0 0 20px rgba(255,193,7,0.3);background:linear-gradient(135deg, rgba(255,193,7,0.15) 0%, rgba(255,152,0,0.15) 100%)">
@@ -6605,9 +6694,9 @@ function renderIncomes() {
       </div>
     </div>
     <div class="stat-card" style="border-color:rgba(79,142,247,0.5);box-shadow:0 0 12px rgba(79,142,247,0.12)">
-      <div class="stat-icon">🎯</div>
+      <div class="stat-icon">👥</div>
       <div class="stat-val">${expectedRevenue.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label">الدخل المتوقع (كل الطلاب النشطين)</div>
+      <div class="stat-label">دخل الطلاب المتوقع</div>
     </div>
     <div class="stat-card stat-info">
       <div class="stat-icon">⚡</div>
