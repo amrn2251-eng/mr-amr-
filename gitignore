@@ -1,0 +1,53 @@
+# =============================================
+# .gitignore - منصة الأوربيتالي
+# =============================================
+
+# Firebase Configuration (بيانات حساسة)
+config/firebase-config.js
+
+# Development folders (أدوات التطوير)
+.agents/
+.kiro/
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# Node modules (إذا استخدمت npm)
+node_modules/
+package-lock.json
+
+# Cache files
+.cache/
+*.log
+npm-debug.log*
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Firebase cache
+.firebase/
+firebase-debug.log
+
+# Build files (إذا كان في build process)
+dist/
+build/
+
+# Personal notes
+notes.txt
+TODO.txt
