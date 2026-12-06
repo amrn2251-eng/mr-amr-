@@ -19,7 +19,7 @@
 window.onerror = function(msg, url, lineNo, columnNo, error) {
     var errorMsg = 'خطأ في JavaScript:\n' + msg + '\nالسطر: ' + lineNo + '\nالعمود: ' + columnNo;
     console.error(errorMsg);
-    alert(errorMsg);
+    // تم تحويله لـ console.error فقط - لا نحتاج alert مزعج
     return false;
 };
 
@@ -256,7 +256,7 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
       <div class="filter-bar">
         <div class="form-group">
           <label>الصف <span style="color:var(--danger)">*</span></label>
-          <select class="form-control" id="attGradeFilter" onchange="renderAttendanceTable()">
+          <select class="form-control" id="attGradeFilter" onchange="sessionStorage.setItem('lastGradeFilter', this.value); renderAttendanceTable()">
             <option value="">-- اختر الصف --</option>
           </select>
         </div>
@@ -267,6 +267,20 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
             <option value="private">🏠 برايفيت</option>
             <option value="home">🚗 برايفيت منزل</option>
             <option value="center">🏫 سنتر</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>عرض درجات الامتحان</label>
+          <select class="form-control" id="lessonGradeSelector" onchange="selectedLessonForGrades=parseInt(this.value||0); sessionStorage.setItem('selectedLessonForGrades', this.value); renderAttendanceTable()">
+            <option value="0">آخر حصة حضرها</option>
+            <option value="1">الحصة ١</option>
+            <option value="2">الحصة ٢</option>
+            <option value="3">الحصة ٣</option>
+            <option value="4">الحصة ٤</option>
+            <option value="5">الحصة ٥</option>
+            <option value="6">الحصة ٦</option>
+            <option value="7">الحصة ٧</option>
+            <option value="8">الحصة ٨</option>
           </select>
         </div>
       </div>
@@ -283,9 +297,10 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
       <div class="card" style="padding:0">
         <!-- إعدادات الامتحانات -->
         <div style="padding:16px 20px;background:linear-gradient(135deg, rgba(79,142,247,0.08), rgba(63,185,80,0.05));border-bottom:2px solid var(--border)">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;cursor:pointer" onclick="toggleExamSettings()">
             <div>
               <div style="font-weight:800;color:var(--accent);font-size:1rem;margin-bottom:4px">
+                <i class="fas fa-chevron-down" id="examSettingsArrow" style="transition:transform 0.3s;margin-left:8px"></i>
                 <i class="fas fa-sliders-h"></i> إعدادات درجات الامتحانات
                 <span id="examSettingsGradeLabel" style="color:var(--success);margin-right:8px"></span>
               </div>
@@ -293,31 +308,32 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
                 <i class="fas fa-info-circle"></i> حدد الدرجة القصوى لكل امتحان — كل مرحلة لها إعدادات مُستقلة
               </div>
             </div>
-            <button class="btn btn-sm btn-primary" onclick="saveExamMaxScores()" id="saveExamMaxBtn">
+            <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); saveExamMaxScores()" id="saveExamMaxBtn">
               <i class="fas fa-save"></i> حفظ الإعدادات
             </button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px" id="examMaxScoresContainer">
+          <div style="display:none;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px" id="examMaxScoresContainer">
             <!-- سيتم ملؤه ديناميكياً -->
           </div>
         </div>
         
         <!-- إعدادات أسعار المراحل (stagePrices) -->
         <div style="padding:16px 20px;background:linear-gradient(135deg, rgba(255,193,7,0.08), rgba(255,152,0,0.05));border-bottom:2px solid var(--border)">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;cursor:pointer" onclick="toggleStagePrices()">
             <div>
               <div style="font-weight:800;color:var(--warning);font-size:1rem;margin-bottom:4px">
+                <i class="fas fa-chevron-down" id="stagePricesArrow" style="transition:transform 0.3s;margin-left:8px"></i>
                 <i class="fas fa-dollar-sign"></i> أسعار المراحل (اختياري)
               </div>
               <div style="font-size:0.75rem;color:var(--text-muted)">
                 <i class="fas fa-info-circle"></i>  تُستخدم فقط لملء خانة "سعر الاشتراك" تلقائياً عند إضافة طالب جديد (سنتر/أونلاين/برايفت)
               </div>
             </div>
-            <button class="btn btn-sm btn-warning" onclick="saveStagePrices()" id="saveStagePricesBtn">
+            <button class="btn btn-sm btn-warning" onclick="event.stopPropagation(); saveStagePrices()" id="saveStagePricesBtn">
               <i class="fas fa-save"></i> حفظ الأسعار
             </button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px" id="stagePricesContainer">
+          <div style="display:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px" id="stagePricesContainer">
             <!-- سيتم ملؤه ديناميكياً -->
           </div>
         </div>
@@ -541,6 +557,8 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
           <button class="btn btn-danger" style="background:linear-gradient(135deg,#f85149,#da3633)" onclick="openAddExpense()"><i class="fas fa-minus"></i> إضافة مصروف</button>
           <button class="btn btn-secondary" onclick="openChangeSafePin()"><i class="fas fa-key"></i> تغيير رمز الخزنة</button>
           <button class="btn btn-secondary" onclick="lockSafe()"><i class="fas fa-lock"></i> قفل الخزنة</button>
+          <button class="btn" style="background:rgba(244,67,54,0.15);color:var(--danger);border:1px solid rgba(244,67,54,0.4)" onclick="findAndRemoveAdjustmentExpenses()" title="حذف مصروفات التعديل الخاطئة"><i class="fas fa-broom"></i> مسح تعديلات خاطئة</button>
+          <button class="btn" style="background:rgba(255,152,0,0.15);color:var(--warning);border:1px solid rgba(255,152,0,0.4)" onclick="cleanNovember2026()" title="إعادة حساب نوفمبر 2026"><i class="fas fa-calculator"></i> إصلاح نوفمبر 2026</button>
         </div>
         <div class="stats-grid" id="safeStats"></div>
 
@@ -1324,9 +1342,11 @@ let currentReportTab = 'daily';
 let pendingDeleteId = null;
 let pendingPayId = null;
 let scannerRunning = false;
+let selectedLessonForGrades = 0; // 0 = show most recent, 1-8 = show specific lesson
 
 // ⭐ إعدادات جديدة
 let stagePrices = {}; // أسعار المراحل (اختياري للملء التلقائي)
+let cumulativeBalanceSetting = 0; // رصيد الخزنة التراكمي (مستقل تماماً عن الحسابات)
 
 // ⭐ Listeners refs للتنظيف
 let monthDataRef = null;
@@ -1357,6 +1377,89 @@ window.onload = () => {
     : '2026_08';
   buildMonthSelector();
   populateGradeSelects();
+  
+  // استعادة الجلسة من sessionStorage
+  const savedUser = sessionStorage.getItem('currentUser');
+  const savedCenter = sessionStorage.getItem('currentAssistantCenter');
+  const savedType = sessionStorage.getItem('currentAssistantType');
+  const savedTab = sessionStorage.getItem('lastTab');
+  const savedGrade = sessionStorage.getItem('lastGradeFilter');
+  const savedLessonForGrades = sessionStorage.getItem('selectedLessonForGrades');
+  const savedMonth = sessionStorage.getItem('currentMonth');
+  
+  if (savedUser) {
+    currentUser = savedUser;
+    currentAssistantCenter = savedCenter || '';
+    currentAssistantType = savedType || '';
+    
+    // إخفاء شاشة تسجيل الدخول وعرض التطبيق
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    
+    // استعادة واجهة المستخدم حسب النوع
+    if (currentUser === 'admin') {
+      document.getElementById('nav-safe').style.display = 'flex';
+      document.getElementById('nav-archive').style.display = 'flex';
+      document.getElementById('topbarUser').textContent = 'مستر عمرو';
+    } else if (currentUser === 'assistant') {
+      document.getElementById('nav-safe').style.display = 'none';
+      document.getElementById('nav-archive').style.display = 'none';
+      let typeLabel = '';
+      if (currentAssistantType === 'general') typeLabel = '(جنرال)';
+      else if (currentAssistantType === 'private') typeLabel = '(برايفيت)';
+      else if (currentAssistantCenter) typeLabel = `(${currentAssistantCenter})`;
+      document.getElementById('topbarUser').textContent = 'المساعد ' + typeLabel;
+      const keyBtn = document.querySelector('button[onclick="openChangeAdminPass()"]');
+      if (keyBtn) keyBtn.style.display = 'none';
+    } else if (currentUser === 'observer') {
+      document.getElementById('nav-safe').style.display = 'none';
+      document.getElementById('nav-archive').style.display = 'none';
+      document.getElementById('topbarUser').textContent = '👁 متابع';
+      const keyBtn = document.querySelector('button[onclick="openChangeAdminPass()"]');
+      if (keyBtn) keyBtn.style.display = 'none';
+      _applyObserverMode();
+    }
+    
+    updateTermBadge();
+    
+    // استعادة الشهر المحفوظ
+    if (savedMonth && savedMonth !== currentMonth) {
+      currentMonth = savedMonth;
+      const monthSel = document.getElementById('monthSelector');
+      if (monthSel) monthSel.value = savedMonth;
+    }
+    
+    // تحميل البيانات ثم استعادة الحالة
+    (async () => {
+      await loadAllData();
+      if (currentUser === 'admin') loadArchivedMonths();
+      
+      // استعادة فلتر الصف بشكل متزامن قبل عرض التاب
+      if (savedGrade) {
+        const gradeFilter = document.getElementById('attGradeFilter');
+        if (gradeFilter) {
+          gradeFilter.value = savedGrade;
+        }
+      }
+      
+      // استعادة اختيار الحصة لعرض الدرجات
+      if (savedLessonForGrades) {
+        selectedLessonForGrades = parseInt(savedLessonForGrades);
+        const lessonSelector = document.getElementById('lessonGradeSelector');
+        if (lessonSelector) {
+          lessonSelector.value = savedLessonForGrades;
+        }
+      }
+      
+      // استعادة التاب الأخير
+      if (savedTab) {
+        showTab(savedTab);
+      } else {
+        showTab('students');
+      }
+    })();
+  }
+  
   if (localStorage.getItem('splashSeen')) { hideSplash(true); }
 };
 
@@ -1444,6 +1547,7 @@ function onMonthChange() {
   }
   
   currentMonth = document.getElementById('monthSelector').value;
+  sessionStorage.setItem('currentMonth', currentMonth);
   updateTermBadge();
   loadMonthData();
 }
@@ -1506,6 +1610,10 @@ function doTeacherLogin() {
     if (settings.safePin)   SAFE_PIN   = settings.safePin;
     if (phone === ADMIN_PHONE && pass === ADMIN_PASS) {
       currentUser = 'admin';
+      sessionStorage.setItem('currentUser', 'admin');
+      sessionStorage.setItem('currentAssistantCenter', '');
+      sessionStorage.setItem('currentAssistantType', '');
+      sessionStorage.setItem('teacherLoggedIn', 'true');
       err.style.display = 'none';
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('app').style.display = 'block';
@@ -1525,6 +1633,10 @@ function doTeacherLogin() {
         currentUser = 'assistant';
         currentAssistantCenter = matched.centerName || '';
         currentAssistantType   = matched.assistantType || 'center';
+        sessionStorage.setItem('currentUser', 'assistant');
+        sessionStorage.setItem('currentAssistantCenter', currentAssistantCenter);
+        sessionStorage.setItem('currentAssistantType', currentAssistantType);
+        sessionStorage.setItem('teacherLoggedIn', 'true');
         err.style.display = 'none';
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('app').style.display = 'block';
@@ -1550,6 +1662,10 @@ function doTeacherLogin() {
         const matchedObs = observers.find(o => o.phone === phone && o.pass === pass);
         if (matchedObs) {
           currentUser = 'observer';
+          sessionStorage.setItem('currentUser', 'observer');
+          sessionStorage.setItem('currentAssistantCenter', '');
+          sessionStorage.setItem('currentAssistantType', '');
+          sessionStorage.setItem('teacherLoggedIn', 'true');
           err.style.display = 'none';
           document.getElementById('loginScreen').style.display = 'none';
           document.getElementById('app').style.display = 'block';
@@ -1573,6 +1689,8 @@ function doTeacherLogin() {
     // offline fallback
     if (phone === ADMIN_PHONE && pass === ADMIN_PASS) {
       currentUser = 'admin';
+      sessionStorage.setItem('currentUser', 'admin');
+      sessionStorage.setItem('teacherLoggedIn', 'true');
       err.style.display = 'none';
       document.getElementById('loginScreen').style.display = 'none';
       document.getElementById('app').style.display = 'block';
@@ -1856,6 +1974,8 @@ function doLogout() {
   currentAssistantCenter = ''; currentAssistantType = '';
   parentStudentIds = [];
   _currentTab = 'students'; _historyStack = [];
+  // مسح sessionStorage
+  sessionStorage.clear();
   // إزالة observer style لو موجود
   const obs = document.getElementById('observerStyle');
   if (obs) obs.remove();
@@ -3572,7 +3692,8 @@ function loadSettings() {
     db.ref('settings').once('value', snap => {
       const settings = snap.val() || {};
       stagePrices = settings.stagePrices || {};
-      console.log('⚙️ Settings loaded:', { stagePrices });
+      cumulativeBalanceSetting = parseFloat(settings.cumulativeBalance) || 0;
+      console.log('⚙️ Settings loaded:', { stagePrices, cumulativeBalance: cumulativeBalanceSetting });
       resolve();
     });
   });
@@ -3850,6 +3971,136 @@ function deleteExpense(id) {
 }
 
 // =============================================
+// REMOVE WRONG ADJUSTMENT EXPENSES
+// =============================================
+function findAndRemoveAdjustmentExpenses() {
+  if (!confirm('هل تريد البحث عن وحذف مصروفات التعديل الخاطئة؟\n\nهذه المصروفات كانت تُنشأ بالخطأ عند تعديل الرصيد التراكمي.')) {
+    return;
+  }
+  
+  db.ref('expenses').once('value', snapshot => {
+    const allExpenses = snapshot.val() || {};
+    const adjustmentExpenses = Object.entries(allExpenses).filter(([id, exp]) => {
+      // البحث عن المصروفات التي تحتوي على "تعديل" أو "adjustment" في الوصف
+      const desc = (exp.desc || '').toLowerCase();
+      return desc.includes('تعديل') || desc.includes('adjustment') || desc.includes('رصيد') || exp.isAdjustment === true;
+    });
+    
+    if (adjustmentExpenses.length === 0) {
+      toast('✅ لم يتم العثور على مصروفات تعديل', 'success');
+      return;
+    }
+    
+    // عرض المصروفات المكتشفة
+    let message = `تم العثور على ${adjustmentExpenses.length} مصروف تعديل:\n\n`;
+    adjustmentExpenses.forEach(([id, exp]) => {
+      message += `• ${exp.desc} - ${exp.amount} ج (${exp.month}/${exp.year})\n`;
+    });
+    message += '\n\nهل تريد حذف هذه المصروفات؟';
+    
+    if (!confirm(message)) return;
+    
+    // حذف جميع مصروفات التعديل
+    const deletePromises = adjustmentExpenses.map(([id, exp]) => {
+      return db.ref(`expenses/${id}`).remove();
+    });
+    
+    Promise.all(deletePromises)
+      .then(() => {
+        toast(`✅ تم حذف ${adjustmentExpenses.length} مصروف تعديل بنجاح`, 'success');
+        console.log(`✅ Removed ${adjustmentExpenses.length} adjustment expenses`);
+        loadAllData(); // إعادة تحميل البيانات
+      })
+      .catch(err => {
+        console.error('❌ Error removing adjustments:', err);
+        toast('خطأ في حذف بعض المصروفات', 'error');
+      });
+  });
+}
+
+// CLEAN NOVEMBER 2026 ADJUSTMENTS
+// =============================================
+function cleanNovember2026() {
+  if (!confirm('هل تريد إعادة حساب نوفمبر 2026 وحذف جميع التعديلات الخاطئة؟\n\nسيتم حذف:\n• جميع إيرادات التعديل\n• جميع مصروفات التعديل\n\nسيبقى فقط الإيرادات والمصروفات الحقيقية.')) {
+    return;
+  }
+  
+  const year = 2026;
+  const month = 11;
+  
+  Promise.all([
+    db.ref('incomes').once('value'),
+    db.ref('expenses').once('value')
+  ]).then(([incomesSnap, expensesSnap]) => {
+    const allIncomes = incomesSnap.val() || {};
+    const allExpenses = expensesSnap.val() || {};
+    
+    // البحث عن إيرادات التعديل في نوفمبر 2026
+    const adjustmentIncomes = Object.entries(allIncomes).filter(([id, inc]) => {
+      if (parseInt(inc.year) !== year || parseInt(inc.month) !== month) return false;
+      const desc = (inc.desc || '').toLowerCase();
+      return desc.includes('تعديل') || desc.includes('adjustment') || desc.includes('رصيد') || inc.isAdjustment === true;
+    });
+    
+    // البحث عن مصروفات التعديل في نوفمبر 2026
+    const adjustmentExpenses = Object.entries(allExpenses).filter(([id, exp]) => {
+      if (parseInt(exp.year) !== year || parseInt(exp.month) !== month) return false;
+      const desc = (exp.desc || '').toLowerCase();
+      return desc.includes('تعديل') || desc.includes('adjustment') || desc.includes('رصيد') || exp.isAdjustment === true;
+    });
+    
+    const totalAdjustments = adjustmentIncomes.length + adjustmentExpenses.length;
+    
+    if (totalAdjustments === 0) {
+      toast('✅ لم يتم العثور على تعديلات في نوفمبر 2026', 'success');
+      return;
+    }
+    
+    // عرض التفاصيل
+    let message = `تم العثور على ${totalAdjustments} تعديل في نوفمبر 2026:\n\n`;
+    
+    if (adjustmentIncomes.length > 0) {
+      message += `إيرادات (${adjustmentIncomes.length}):\n`;
+      adjustmentIncomes.forEach(([id, inc]) => {
+        message += `• ${inc.desc} - ${inc.amount} ج\n`;
+      });
+    }
+    
+    if (adjustmentExpenses.length > 0) {
+      message += `\nمصروفات (${adjustmentExpenses.length}):\n`;
+      adjustmentExpenses.forEach(([id, exp]) => {
+        message += `• ${exp.desc} - ${exp.amount} ج\n`;
+      });
+    }
+    
+    message += '\n\nهل تريد حذف هذه التعديلات؟';
+    
+    if (!confirm(message)) return;
+    
+    // حذف جميع التعديلات
+    const deletePromises = [
+      ...adjustmentIncomes.map(([id]) => db.ref(`incomes/${id}`).remove()),
+      ...adjustmentExpenses.map(([id]) => db.ref(`expenses/${id}`).remove())
+    ];
+    
+    Promise.all(deletePromises)
+      .then(() => {
+        toast(`✅ تم حذف ${totalAdjustments} تعديل من نوفمبر 2026 بنجاح`, 'success');
+        console.log(`✅ Cleaned November 2026: removed ${totalAdjustments} adjustments`);
+        loadAllData(); // إعادة تحميل البيانات وإعادة حساب الربح
+      })
+      .catch(err => {
+        console.error('❌ Error cleaning November 2026:', err);
+        toast('خطأ في حذف بعض التعديلات', 'error');
+      });
+  }).catch(err => {
+    console.error('❌ Error loading data:', err);
+    toast('خطأ في تحميل البيانات', 'error');
+  });
+}
+
+
+// =============================================
 // NAVIGATION
 // =============================================
 // =============================================
@@ -3868,6 +4119,10 @@ function showTab(tab) {
   if (nav) nav.classList.add('active');
   // lock safe when leaving
   if (tab !== 'safe') lockSafe();
+  
+  // حفظ التاب الحالي في sessionStorage
+  sessionStorage.setItem('lastTab', tab);
+  
   // trigger renders
   if (tab === 'honor') renderHonorRoll();
   if (tab === 'stats') renderStats();
@@ -5584,13 +5839,7 @@ function renderAttendanceTable() {
   // عرض حقول أسعار المراحل
   renderStagePrices();
   
-  // 💡 عرض برومبت توضيحي لتغيير درجات الامتحانات (مرة واحدة فقط)
-  if (grade && !window._examSettingsPromptShown) {
-    window._examSettingsPromptShown = true;
-    setTimeout(() => {
-      showExamSettingsPrompt();
-    }, 800);
-  }
+  // تم حذف رسالة إعدادات الامتحانات بناءً على طلب المستخدم
   
   if (!grade) {
     tbody.innerHTML = `<tr><td colspan="12"><div class="empty-state"><i class="fas fa-filter"></i><p>اختر الصف أولاً</p></div></td></tr>`;
@@ -5626,58 +5875,8 @@ function renderAttendanceTable() {
   });
 }
 
-// عرض برومبت توضيحي لتغيير درجات الامتحانات
-function showExamSettingsPrompt() {
-  const modal = document.createElement('div');
-  modal.className = 'modal-backdrop';
-  modal.style.display = 'flex';
-  modal.innerHTML = `
-    <div class="modal" style="max-width:550px">
-      <div class="modal-header" style="background:linear-gradient(135deg,var(--accent),var(--accent2))">
-        <span class="modal-title" style="color:white"><i class="fas fa-lightbulb"></i> معلومة مهمة!</span>
-        <button class="modal-close" onclick="this.closest('.modal-backdrop').remove()" style="color:white"><i class="fas fa-times"></i></button>
-      </div>
-      <div style="padding:20px;text-align:right;line-height:1.7">
-        <div style="font-size:1.05rem;font-weight:700;margin-bottom:14px;color:var(--text-primary)">
-          <i class="fas fa-star" style="color:var(--gold)"></i> يمكنك تغيير درجات الامتحانات!
-        </div>
-        <ul style="list-style:none;padding:0;margin:0 0 16px 0">
-          <li style="margin-bottom:8px;padding-right:24px;position:relative">
-            <i class="fas fa-check-circle" style="color:var(--success);position:absolute;right:0"></i>
-            <span style="color:var(--text-secondary)">كل امتحان له درجة مخصصة (مش لازم 10 درجات)</span>
-          </li>
-          <li style="margin-bottom:8px;padding-right:24px;position:relative">
-            <i class="fas fa-check-circle" style="color:var(--success);position:absolute;right:0"></i>
-            <span style="color:var(--text-secondary)">كل صف له إعدادات مُستقلة</span>
-          </li>
-          <li style="padding-right:24px;position:relative">
-            <i class="fas fa-check-circle" style="color:var(--success);position:absolute;right:0"></i>
-            <span style="color:var(--text-secondary)">المجموع الكلي يُحسب تلقائياً</span>
-          </li>
-        </ul>
-        <div style="background:linear-gradient(135deg,rgba(79,142,247,0.08),rgba(63,185,80,0.05));border:2px solid rgba(79,142,247,0.3);border-radius:10px;padding:14px;margin-bottom:16px">
-          <div style="font-weight:700;margin-bottom:8px;color:var(--accent);font-size:0.95rem">
-            <i class="fas fa-map-marker-alt"></i> أين تجد الإعدادات؟
-          </div>
-          <div style="font-size:0.88rem;color:var(--text-secondary)">
-            في <strong style="color:var(--text-primary)">أعلى جدول الحضور</strong>، ستجد صناديق الامتحانات:<br>
-            <span style="font-family:monospace;background:var(--bg-card2);padding:2px 6px;border-radius:4px;margin:4px 2px;display:inline-block">ا1</span>
-            <span style="font-family:monospace;background:var(--bg-card2);padding:2px 6px;border-radius:4px;margin:4px 2px;display:inline-block">ا2</span>
-            <span style="font-family:monospace;background:var(--bg-card2);padding:2px 6px;border-radius:4px;margin:4px 2px;display:inline-block">ا3</span>
-            <span style="color:var(--text-muted)">...إلخ</span><br>
-            <strong style="color:var(--success)">غيّر الأرقام واضغط "حفظ الإعدادات"</strong>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer" style="justify-content:center">
-        <button class="btn btn-primary" onclick="this.closest('.modal-backdrop').remove()" style="padding:10px 30px">
-          <i class="fas fa-check"></i> فهمت، شكراً!
-        </button>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-}
+// عرض برومبت توضيحي لتغيير درجات الامتحانات - تم حذفه بناءً على طلب المستخدم
+// function showExamSettingsPrompt() { ... }
 
 function buildAttRow(s) {
   const md = monthData[s.id] || {};
@@ -5746,8 +5945,41 @@ function buildAttRow(s) {
        </div>`
     : '<span style="color:var(--text-muted)">-</span>';
   
+  // إيجاد الحصة المطلوبة وعرض درجة امتحانها
+  let lastLessonGrade = '';
+  if (selectedLessonForGrades === 0) {
+    // عرض آخر حصة حضرها الطالب
+    for (let i = 8; i >= 1; i--) {
+      const attended = sess[`s${i}`];
+      if (attended === true || attended === false) {
+        const examScore = exams[`e${i}`];
+        const maxScore = examMaxScores[`e${i}`] != null ? examMaxScores[`e${i}`] : 10;
+        if (maxScore > 0) {
+          if (examScore != null && examScore !== '') {
+            lastLessonGrade = `<span style="font-size:0.75rem;color:var(--text-muted);margin-right:8px">(${examScore}/${maxScore})</span>`;
+          } else {
+            lastLessonGrade = `<span style="font-size:0.75rem;color:var(--text-muted);margin-right:8px">(—)</span>`;
+          }
+        }
+        break;
+      }
+    }
+  } else {
+    // عرض الحصة المُختارة
+    const i = selectedLessonForGrades;
+    const examScore = exams[`e${i}`];
+    const maxScore = examMaxScores[`e${i}`] != null ? examMaxScores[`e${i}`] : 10;
+    if (maxScore > 0) {
+      if (examScore != null && examScore !== '') {
+        lastLessonGrade = `<span style="font-size:0.75rem;color:var(--text-muted);margin-right:8px">(${examScore}/${maxScore})</span>`;
+      } else {
+        lastLessonGrade = `<span style="font-size:0.75rem;color:var(--text-muted);margin-right:8px">(—)</span>`;
+      }
+    }
+  }
+  
   return `<tr>
-    <td><strong>${s.name}</strong></td>
+    <td><strong>${s.name}</strong>${lastLessonGrade}</td>
     <td><code style="background:var(--bg-card2);padding:2px 6px;border-radius:4px;font-size:0.8rem">${s.customCode||'-'}</code></td>
     ${sessCells}
     <td><div class="exam-inputs">${examInputs}</div>${scoreCell}</td>
@@ -5788,6 +6020,158 @@ function saveExamScore(studentId, examNum, val) {
   clearRanksCache();
 }
 
+// =============================================
+// EXAM VISIBILITY SCHEDULING
+// =============================================
+function openExamScheduleModal(examNum) {
+  const grade = document.getElementById('attGradeFilter')?.value || '';
+  if (!grade) {
+    toast('اختر الصف أولاً', 'error');
+    return;
+  }
+  
+  // تحميل الموعد الحالي إن وجد
+  db.ref(`monthData/${currentMonth}/_examSchedules/${grade}/e${examNum}`).once('value', snap => {
+    const schedule = snap.val();
+    
+    const existing = document.getElementById('examScheduleModal');
+    if (existing) existing.remove();
+    
+    const modal = document.createElement('div');
+    modal.id = 'examScheduleModal';
+    modal.className = 'modal-backdrop open';
+    
+    // استخراج التاريخ والوقت من الموعد المحفوظ
+    let savedDate = '';
+    let savedTime = '10:00';
+    if (schedule?.visibilityDate) {
+      const dt = new Date(schedule.visibilityDate);
+      savedDate = dt.toISOString().split('T')[0]; // YYYY-MM-DD
+      savedTime = dt.toTimeString().slice(0, 5); // HH:MM
+    }
+    
+    modal.innerHTML = `
+      <div class="modal modal-sm">
+        <div class="modal-header">
+          <span class="modal-title"><i class="fas fa-clock"></i> جدولة ظهور امتحان ${examNum} - ${grade}</span>
+          <button class="modal-close" onclick="closeExamScheduleModal()"><i class="fas fa-times"></i></button>
+        </div>
+        <div style="background:rgba(79,142,247,0.08);border:1px solid rgba(79,142,247,0.25);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:0.88rem">
+          <i class="fas fa-info-circle" style="color:var(--accent)"></i>
+          <strong>كيف يعمل:</strong><br>
+          • اترك التاريخ فارغاً لعرض الامتحان فوراً للطلاب<br>
+          • حدد تاريخ ووقت لإخفاء الامتحان حتى يحين الموعد<br>
+          • أنت تستطيع رؤية الامتحان دائماً حتى لو كان مجدولاً
+        </div>
+        <div class="form-group">
+          <label>📅 تاريخ ظهور الامتحان (اختياري)</label>
+          <input type="date" class="form-control" id="examVisibilityDate" value="${savedDate}"
+            min="${new Date().toISOString().split('T')[0]}">
+          <small style="color:var(--text-muted);font-size:0.8rem">اتركه فارغاً لعرض الامتحان فوراً</small>
+        </div>
+        <div class="form-group">
+          <label>🕐 ساعة الظهور</label>
+          <input type="time" class="form-control" id="examVisibilityTime" value="${savedTime}">
+        </div>
+        ${schedule?.visibilityDate ? `
+        <div style="background:rgba(255,193,7,0.1);border:1px solid rgba(255,193,7,0.3);border-radius:8px;padding:10px;margin-bottom:12px;font-size:0.85rem">
+          <i class="fas fa-clock" style="color:var(--warning)"></i>
+          <strong>الموعد الحالي:</strong> ${formatScheduleDate(schedule.visibilityDate)}
+        </div>` : ''}
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeExamScheduleModal()">إلغاء</button>
+          ${schedule?.visibilityDate ? `<button class="btn btn-danger" onclick="removeExamSchedule(${examNum})"><i class="fas fa-trash"></i> إلغاء الجدولة</button>` : ''}
+          <button class="btn btn-primary" onclick="saveExamSchedule(${examNum})"><i class="fas fa-save"></i> حفظ الموعد</button>
+        </div>
+      </div>`;
+    
+    document.body.appendChild(modal);
+  });
+}
+
+function closeExamScheduleModal() {
+  const modal = document.getElementById('examScheduleModal');
+  if (modal) modal.remove();
+}
+
+function saveExamSchedule(examNum) {
+  const grade = document.getElementById('attGradeFilter')?.value || '';
+  if (!grade) {
+    toast('خطأ: الصف غير محدد', 'error');
+    return;
+  }
+  
+  const dateInput = document.getElementById('examVisibilityDate').value;
+  const timeInput = document.getElementById('examVisibilityTime').value;
+  
+  let visibilityDate = null;
+  
+  if (dateInput && timeInput) {
+    // دمج التاريخ والوقت
+    visibilityDate = `${dateInput}T${timeInput}:00`;
+    
+    // التحقق من صحة التاريخ
+    const scheduleTime = new Date(visibilityDate);
+    const now = new Date();
+    
+    if (isNaN(scheduleTime.getTime())) {
+      toast('تاريخ أو وقت غير صحيح', 'error');
+      return;
+    }
+    
+    if (scheduleTime < now) {
+      if (!confirm('الموعد المحدد في الماضي. هل تريد المتابعة؟ (سيظهر الامتحان فوراً)')) {
+        return;
+      }
+    }
+  }
+  
+  const scheduleData = visibilityDate ? { visibilityDate } : null;
+  const ref = db.ref(`monthData/${currentMonth}/_examSchedules/${grade}/e${examNum}`);
+  
+  if (scheduleData) {
+    ref.set(scheduleData).then(() => {
+      toast(`✅ تم جدولة امتحان ${examNum} للظهور في: ${formatScheduleDate(visibilityDate)}`, 'success');
+      closeExamScheduleModal();
+      renderAttendanceTable();
+    }).catch(err => {
+      toast(`خطأ في الحفظ: ${err.message}`, 'error');
+    });
+  } else {
+    ref.remove().then(() => {
+      toast(`✅ تم إلغاء جدولة امتحان ${examNum} - سيظهر فوراً للطلاب`, 'success');
+      closeExamScheduleModal();
+      renderAttendanceTable();
+    }).catch(err => {
+      toast(`خطأ في الحذف: ${err.message}`, 'error');
+    });
+  }
+}
+
+function removeExamSchedule(examNum) {
+  const grade = document.getElementById('attGradeFilter')?.value || '';
+  if (!grade) return;
+  
+  if (!confirm(`هل تريد إلغاء جدولة امتحان ${examNum}؟\n\nسيظهر الامتحان فوراً للطلاب.`)) {
+    return;
+  }
+  
+  db.ref(`monthData/${currentMonth}/_examSchedules/${grade}/e${examNum}`).remove().then(() => {
+    toast(`✅ تم إلغاء جدولة امتحان ${examNum}`, 'success');
+    closeExamScheduleModal();
+    renderAttendanceTable();
+  });
+}
+
+function formatScheduleDate(isoString) {
+  const date = new Date(isoString);
+  const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const dayName = days[date.getDay()];
+  const dateStr = date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+  const timeStr = date.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true });
+  return `${dayName} ${dateStr} - ${timeStr}`;
+}
+
 // ═══════════════════════════════════════════════════════════
 // إدارة الدرجات القصوى للامتحانات (لكل مرحلة)
 // ═══════════════════════════════════════════════════════════
@@ -5806,16 +6190,43 @@ function renderExamMaxScores() {
   // تحديث اسم المرحلة في العنوان
   if (gradeLabel) gradeLabel.textContent = `— ${grade}`;
   
-  // تحميل الدرجات القصوى من Firebase (لكل مرحلة)
-  db.ref(`monthData/${currentMonth}/_examMaxScores/${grade}`).once('value', snap => {
-    const scores = snap.val() || {};
+  // تحميل الدرجات القصوى والجداول من Firebase
+  Promise.all([
+    db.ref(`monthData/${currentMonth}/_examMaxScores/${grade}`).once('value'),
+    db.ref(`monthData/${currentMonth}/_examSchedules/${grade}`).once('value')
+  ]).then(([scoresSnap, schedulesSnap]) => {
+    const scores = scoresSnap.val() || {};
+    const schedules = schedulesSnap.val() || {};
     window._examMaxScores = scores;
+    window._examSchedules = schedules;
     
     let html = '';
     for (let i = 1; i <= 8; i++) {
-      // استخدام != null بدل || عشان لو الدرجة = 0 متترجعش 10
       const score = scores[`e${i}`] != null ? scores[`e${i}`] : 10;
-      html += `<div style="display:flex;flex-direction:column;gap:4px;background:white;padding:10px;border-radius:8px;border:2px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+      const schedule = schedules[`e${i}`];
+      
+      // تحديد حالة الجدولة
+      let scheduleStatus = '';
+      let scheduleColor = 'var(--border)';
+      if (schedule?.visibilityDate) {
+        const scheduleTime = new Date(schedule.visibilityDate);
+        const now = new Date();
+        if (now >= scheduleTime) {
+          scheduleStatus = `<div style="font-size:0.68rem;color:var(--success);text-align:center;margin-top:2px">
+            <i class="fas fa-check-circle"></i> ظاهر للطلاب
+          </div>`;
+          scheduleColor = 'var(--success)';
+        } else {
+          const dateStr = scheduleTime.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+          const timeStr = scheduleTime.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: false });
+          scheduleStatus = `<div style="font-size:0.68rem;color:var(--warning);text-align:center;margin-top:2px">
+            <i class="fas fa-clock"></i> ${dateStr} ${timeStr}
+          </div>`;
+          scheduleColor = 'var(--warning)';
+        }
+      }
+      
+      html += `<div style="display:flex;flex-direction:column;gap:4px;background:white;padding:10px;border-radius:8px;border:2px solid ${scheduleColor};box-shadow:0 1px 3px rgba(0,0,0,0.1);position:relative">
         <label style="font-size:0.85rem;color:var(--text-secondary);margin:0;font-weight:700;text-align:center">
           <i class="fas fa-file-alt" style="color:var(--accent)"></i> امتحان ${i}
         </label>
@@ -5824,6 +6235,11 @@ function renderExamMaxScores() {
           oninput="onExamMaxScoreChange()"
           placeholder="10"
           title="الدرجة القصوى للامتحان ${i} (0 = لا يوجد امتحان)">
+        <button class="btn btn-xs" style="width:100%;background:rgba(124,92,252,0.15);color:var(--accent2);border:1px solid rgba(124,92,252,0.3);font-size:0.72rem;padding:4px" 
+          onclick="openExamScheduleModal(${i})" title="جدولة موعد ظهور الامتحان">
+          <i class="fas fa-clock"></i> جدولة الظهور
+        </button>
+        ${scheduleStatus}
         <div style="font-size:0.7rem;color:var(--text-muted);text-align:center">${score > 0 ? `من ${score} درجة` : 'لا يوجد امتحان'}</div>
       </div>`;
     }
@@ -5910,12 +6326,39 @@ function saveExamMaxScores() {
 // ═══════════════════════════════════════════════════════════
 // إدارة أسعار المراحل (stagePrices)
 // ═══════════════════════════════════════════════════════════
+function toggleStagePrices() {
+  const container = document.getElementById('stagePricesContainer');
+  const arrow = document.getElementById('stagePricesArrow');
+  if (!container || !arrow) return;
+  
+  if (container.style.display === 'none' || container.style.display === '') {
+    container.style.display = 'grid';
+    arrow.style.transform = 'rotate(180deg)';
+  } else {
+    container.style.display = 'none';
+    arrow.style.transform = 'rotate(0deg)';
+  }
+}
+
+function toggleExamSettings() {
+  const container = document.getElementById('examMaxScoresContainer');
+  const arrow = document.getElementById('examSettingsArrow');
+  if (!container || !arrow) return;
+  
+  if (container.style.display === 'none' || container.style.display === '') {
+    container.style.display = 'grid';
+    arrow.style.transform = 'rotate(180deg)';
+  } else {
+    container.style.display = 'none';
+    arrow.style.transform = 'rotate(0deg)';
+  }
+}
+
 function renderStagePrices() {
   const container = document.getElementById('stagePricesContainer');
   if (!container) return;
   
   const grades = [
-    'الصف الأول الابتدائي', 'الصف الثاني الابتدائي', 'الصف الثالث الابتدائي',
     'الصف الرابع الابتدائي', 'الصف الخامس الابتدائي', 'الصف السادس الابتدائي',
     'الصف الأول الإعدادي', 'الصف الثاني الإعدادي', 'الصف الثالث الإعدادي',
     'الصف الأول الثانوي', 'الصف الثاني الثانوي', 'الصف الثالث الثانوي'
@@ -6219,6 +6662,9 @@ function renderReports() {
     
     if (currentReportTab === 'daily') {
       // التقارير اليومية المعلقة = حصة سُجِّل فيها حضور/غياب ولم يُرسل تقريرها بعد
+      // إضافة dropdown لاختيار الحصة
+      const selectedLesson = document.getElementById('dailyReportLessonSelector')?.value || '';
+      
       const pending = [];
       rows.forEach(s => {
         if (s.phone === 'none') return;
@@ -6226,20 +6672,89 @@ function renderReports() {
         const md   = monthData[s.id] || {};
         const sess = md.sessions || {};
         const rep  = md.reportsSent || {};
-        // ابحث من آخر حصة — حضور أو غياب بدون تقرير مُرسل
-        for (let i = 8; i >= 1; i--) {
+        
+        if (selectedLesson) {
+          // لو المستخدم اختار حصة معينة، نعرض التقارير المعلقة لها فقط
+          const i = parseInt(selectedLesson);
           const v = sess[`s${i}`];
           if ((v === true || v === false) && !rep[`daily_s${i}`]) {
             pending.push({ s, sessionNum: i, status: v, md });
-            break;
+          }
+        } else {
+          // لو مفيش اختيار، نعرض آخر حصة معلقة لكل طالب
+          for (let i = 8; i >= 1; i--) {
+            const v = sess[`s${i}`];
+            if ((v === true || v === false) && !rep[`daily_s${i}`]) {
+              pending.push({ s, sessionNum: i, status: v, md });
+              break;
+            }
           }
         }
       });
+      
       if (!pending.length) {
-        container.innerHTML = `<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--success)"></i><p>لا توجد تقارير يومية معلقة 🎉</p></div>`;
+        // التحقق من السبب: هل الحصة المختارة لم يتم تسجيل حضور فيها؟
+        let emptyMessage = 'لا توجد تقارير يومية معلقة 🎉';
+        let emptyIcon = 'fas fa-check-circle';
+        let emptyColor = 'var(--success)';
+        
+        if (selectedLesson) {
+          // فحص إذا كانت الحصة المختارة لا تحتوي على أي حضور مسجل
+          const lessonNum = parseInt(selectedLesson);
+          let hasAnyAttendance = false;
+          
+          rows.forEach(s => {
+            if (s.phone === 'none') return;
+            const md = monthData[s.id] || {};
+            const sess = md.sessions || {};
+            const v = sess[`s${lessonNum}`];
+            if (v === true || v === false) {
+              hasAnyAttendance = true;
+            }
+          });
+          
+          if (!hasAnyAttendance) {
+            emptyMessage = `لم يتم تسجيل حضور في الحصة ${lessonNum} بعد`;
+            emptyIcon = 'fas fa-info-circle';
+            emptyColor = 'var(--info)';
+          }
+        }
+        
+        container.innerHTML = `<div style="margin-bottom:16px;padding:12px;background:var(--bg-card);border-radius:8px">
+          <label style="display:block;margin-bottom:8px;font-weight:700;color:var(--text-primary)">
+            <i class="fas fa-filter"></i> اختر الحصة:
+          </label>
+          <select class="form-control" id="dailyReportLessonSelector" onchange="renderReports()" style="max-width:200px">
+            <option value="">-- كل الحصص المعلقة --</option>
+            <option value="1">الحصة ١</option>
+            <option value="2">الحصة ٢</option>
+            <option value="3">الحصة ٣</option>
+            <option value="4">الحصة ٤</option>
+            <option value="5">الحصة ٥</option>
+            <option value="6">الحصة ٦</option>
+            <option value="7">الحصة ٧</option>
+            <option value="8">الحصة ٨</option>
+          </select>
+        </div><div class="empty-state"><i class="${emptyIcon}" style="color:${emptyColor}"></i><p>${emptyMessage}</p></div>`;
         return;
       }
-      container.innerHTML = `<div class="card" style="padding:0">
+      
+      container.innerHTML = `<div style="margin-bottom:16px;padding:12px;background:var(--bg-card);border-radius:8px">
+        <label style="display:block;margin-bottom:8px;font-weight:700;color:var(--text-primary)">
+          <i class="fas fa-filter"></i> اختر الحصة:
+        </label>
+        <select class="form-control" id="dailyReportLessonSelector" onchange="renderReports()" style="max-width:200px">
+          <option value="">-- كل الحصص المعلقة --</option>
+          <option value="1" ${selectedLesson==='1'?'selected':''}>الحصة ١</option>
+          <option value="2" ${selectedLesson==='2'?'selected':''}>الحصة ٢</option>
+          <option value="3" ${selectedLesson==='3'?'selected':''}>الحصة ٣</option>
+          <option value="4" ${selectedLesson==='4'?'selected':''}>الحصة ٤</option>
+          <option value="5" ${selectedLesson==='5'?'selected':''}>الحصة ٥</option>
+          <option value="6" ${selectedLesson==='6'?'selected':''}>الحصة ٦</option>
+          <option value="7" ${selectedLesson==='7'?'selected':''}>الحصة ٧</option>
+          <option value="8" ${selectedLesson==='8'?'selected':''}>الحصة ٨</option>
+        </select>
+      </div><div class="card" style="padding:0">
         <div class="card-header" style="padding:14px 18px">
           <span class="card-title">تقارير يومية معلقة</span>
           <span class="badge badge-warning">${pending.length}</span>
@@ -6263,7 +6778,7 @@ function renderReports() {
               <td><span class="badge badge-info">حصة ${sessionNum}</span></td>
               <td>${status ? '<span class="badge badge-success">✅ حاضر</span>' : '<span class="badge badge-danger">❌ غائب</span>'}</td>
               <td>${scoreDisplay}</td>
-              <td><button class="btn btn-sm" style="background:rgba(37,211,102,0.15);color:#25d366;border:1px solid rgba(37,211,102,0.3)" onclick="sendDailyReport('${s.id}')"><i class="fab fa-whatsapp"></i> إرسال</button></td>
+              <td><button class="btn btn-sm" style="background:rgba(37,211,102,0.15);color:#25d366;border:1px solid rgba(37,211,102,0.3)" onclick="sendDailyReport('${s.id}',${sessionNum})"><i class="fab fa-whatsapp"></i> إرسال</button></td>
             </tr>`;
           }).join('')}</tbody>
         </table></div>
@@ -6461,7 +6976,7 @@ function sendCodeWA(studentId) {
   toast(`تم فتح واتساب لإرسال الكود إلى ${s.name}`, 'success');
 }
 
-function sendDailyReport(studentId) {
+function sendDailyReport(studentId, lessonNum) {
   const s = students[studentId];
   if (!s) return;
   const md    = monthData[studentId] || {};
@@ -6469,15 +6984,22 @@ function sendDailyReport(studentId) {
   const exams = md.exams || {};
   const rep   = md.reportsSent || {};
 
-  // إيجاد آخر حصة مسجّلة (حضور أو غياب) — دايماً من الأحدث للأقدم
   let targetSession = 0;
   let targetStatus  = null;
-  for (let i = 8; i >= 1; i--) {
-    const v = sess[`s${i}`];
-    if (v === true || v === false) {
-      targetSession = i;
-      targetStatus  = v;
-      break;
+  
+  // إذا تم تمرير رقم الحصة، استخدمه مباشرة
+  if (lessonNum) {
+    targetSession = lessonNum;
+    targetStatus = sess[`s${lessonNum}`];
+  } else {
+    // إيجاد آخر حصة مسجّلة (حضور أو غياب) — دايماً من الأحدث للأقدم
+    for (let i = 8; i >= 1; i--) {
+      const v = sess[`s${i}`];
+      if (v === true || v === false) {
+        targetSession = i;
+        targetStatus  = v;
+        break;
+      }
     }
   }
 
@@ -7161,84 +7683,40 @@ function saveIncome() {
 // تعديل الرصيد التراكمي
 // =============================================
 function editCumulativeBalance() {
-  const list = Object.values(centerIncomes || {});
-  const allIncomes = list.reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
-  const allExpenses = Object.values(expenses || {}).reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
-  const currentBalance = allIncomes - allExpenses;
-  
-  const newBalance = prompt(
-    `الرصيد التراكمي الحالي: ${currentBalance.toLocaleString('ar-EG')} ج\n\nأدخل الرصيد الجديد:`,
-    currentBalance
-  );
-  
-  if (newBalance === null) return; // المستخدم ألغى
-  
-  const newBalanceNum = parseFloat(newBalance);
-  if (isNaN(newBalanceNum)) {
-    toast('⚠️ أدخل رقماً صحيحاً', 'error');
-    return;
-  }
-  
-  // حساب الفرق وإضافته كإيراد/مصروف تعديلي
-  const difference = newBalanceNum - currentBalance;
-  
-  if (difference === 0) {
-    toast('ℹ️ لا يوجد تغيير', 'info');
-    return;
-  }
-  
-  const now = new Date();
-  const year = now.getFullYear().toString();
-  const month = (now.getMonth() + 1).toString();
-  const date = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-  
-  if (difference > 0) {
-    // إضافة إيراد تعديلي
-    const id = db.ref('centerIncomes').push().key;
-    const incomeData = {
-      id,
-      desc: `تعديل رصيد تراكمي (+${difference.toLocaleString('ar-EG')} ج)`,
-      amount: difference,
-      month,
-      year,
-      date,
-      isAdjustment: true
-    };
+  // جلب الرصيد التراكمي المحفوظ من Firebase
+  db.ref('settings/cumulativeBalance').once('value', snapshot => {
+    const savedBalance = snapshot.val() || 0;
     
-    db.ref(`centerIncomes/${id}`).set(incomeData)
+    const newBalance = prompt(
+      `الرصيد التراكمي الحالي: ${savedBalance.toLocaleString('ar-EG')} ج\n\nأدخل الرصيد الجديد:`,
+      savedBalance
+    );
+    
+    if (newBalance === null) return; // المستخدم ألغى
+    
+    const newBalanceNum = parseFloat(newBalance);
+    if (isNaN(newBalanceNum)) {
+      toast('⚠️ أدخل رقماً صحيحاً', 'error');
+      return;
+    }
+    
+    // حفظ الرصيد الجديد مباشرة بدون أي تعديلات أو حسابات
+    db.ref('settings/cumulativeBalance').set(newBalanceNum)
       .then(() => {
+        // تحديث المتغير العام
+        cumulativeBalanceSetting = newBalanceNum;
         toast('✅ تم تعديل الرصيد التراكمي', 'success');
         // تحديث الواجهة فوراً
         setTimeout(() => renderIncomes(), 500);
       })
       .catch(err => {
-        console.error('❌ Error adjusting balance:', err);
+        console.error('❌ Error saving balance:', err);
         toast('خطأ في التعديل', 'error');
       });
-  } else {
-    // إضافة مصروف تعديلي
-    const id = db.ref('expenses').push().key;
-    const expenseData = {
-      id,
-      desc: `تعديل رصيد تراكمي (${difference.toLocaleString('ar-EG')} ج)`,
-      amount: Math.abs(difference),
-      month,
-      year,
-      date,
-      isAdjustment: true
-    };
-    
-    db.ref(`expenses/${id}`).set(expenseData)
-      .then(() => {
-        toast('✅ تم تعديل الرصيد التراكمي', 'success');
-        // تحديث الواجهة فوراً
-        setTimeout(() => renderIncomes(), 500);
-      })
-      .catch(err => {
-        console.error('❌ Error adjusting balance:', err);
-        toast('خطأ في التعديل', 'error');
-      });
-  }
+  }).catch(err => {
+    console.error('❌ Error reading balance:', err);
+    toast('خطأ في قراءة الرصيد', 'error');
+  });
 }
 
 function deleteIncome(id) {
@@ -7391,6 +7869,12 @@ function renderIncomes() {
     const incMonth = String(inc.month);
     const curYear = String(cy);
     const curMonth = String(parseInt(cm));
+    
+    // ⭐ تصفية إدخالات التعديل
+    if (inc.isAdjustment === true) return false;
+    const desc = (inc.desc || '').toLowerCase();
+    if (desc.includes('تعديل') || desc.includes('adjustment') || desc.includes('رصيد')) return false;
+    
     return incYear === curYear && (incMonth === curMonth || incMonth === cm) && !inc.autoFromPay;
   });
   
@@ -7400,6 +7884,12 @@ function renderIncomes() {
     const incMonth = String(inc.month);
     const curYear = String(cy);
     const curMonth = String(parseInt(cm));
+    
+    // ⭐ تصفية إدخالات التعديل
+    if (inc.isAdjustment === true) return false;
+    const desc = (inc.desc || '').toLowerCase();
+    if (desc.includes('تعديل') || desc.includes('adjustment') || desc.includes('رصيد')) return false;
+    
     return incYear === curYear && (incMonth === curMonth || incMonth === cm) && inc.autoFromPay === true;
   });
   
@@ -7424,10 +7914,8 @@ function renderIncomes() {
     }
   }, 0);
   
-  // 💰 الرصيد التراكمي
-  const allIncomes = list.reduce((s,i) => s + (parseFloat(i.amount)||0), 0);
-  const allExpenses = Object.values(expenses || {}).reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
-  const cumulativeBalance = allIncomes - allExpenses;
+  // 💰 الرصيد التراكمي - يُقرأ من الإعدادات المحفوظة (مستقل تماماً عن الإيرادات والمصروفات)
+  const cumulativeBalance = cumulativeBalanceSetting;
   
   // المصروفات الشهر الحالي
   const [ey, em] = currentMonth.split('_');
@@ -7435,6 +7923,12 @@ function renderIncomes() {
     if (!e.year || !e.month) return false;
     const expYear = String(e.year);
     const expMonth = String(e.month);
+    
+    // ⭐ تصفية إدخالات التعديل
+    if (e.isAdjustment === true) return false;
+    const desc = (e.desc || '').toLowerCase();
+    if (desc.includes('تعديل') || desc.includes('adjustment') || desc.includes('رصيد')) return false;
+    
     return expYear === String(ey) && (expMonth === String(parseInt(em)) || expMonth === em);
   });
   const expTotal = expList.reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
@@ -7447,31 +7941,9 @@ function renderIncomes() {
     netProfit: netMonth
   });
 
-  // ⭐ حساب المصروفات الخاصة بطلاب دفعوا بالفعل
-  const paidStudentsExpenses = Object.values(expenses || {}).filter(e => {
-    if (!e.year || !e.month) return false;
-    const expYear = String(e.year);
-    const expMonth = String(e.month);
-    if (expYear !== String(ey) || (expMonth !== String(parseInt(em)) && expMonth !== em)) return false;
-    
-    // إذا كان المصروف مرتبط بطالب
-    if (e.studentId) {
-      const student = students[e.studentId];
-      if (!student) return false;
-      
-      // تحقق من أن الطالب دفع هذا الشهر
-      const payments = Object.values(centerIncomes).filter(inc => 
-        inc.autoFromPay && 
-        inc.studentId === e.studentId &&
-        String(inc.year) === String(ey) && 
-        (String(inc.month) === String(parseInt(em)) || String(inc.month) === em)
-      );
-      return payments.length > 0;
-    }
-    return true; // مصروفات عامة تُحسب دائماً
-  }).reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
+
   
-  // ⭐ المتبقي لم يدفع بعد = المتوقع - المحصل من الطلاب
+  // ⭐ المتبقي لم يدفع بعد = المتوقع - إيراد الطلاب فقط (بدون اليدوي)
   const remaining = Math.max(0, expectedTotal - autoTotal);
   
   // ⭐ إيرادات اليوم لمطابقة
@@ -7504,71 +7976,129 @@ function renderIncomes() {
     }
   }).reduce((sum, inc) => sum + (parseFloat(inc.amount) || 0), 0);
 
+  // ⭐ إعادة حساب مصروفات طلاب البرايفيت الذين دفعوا
+  const privatePaidExpenses = Object.values(expenses || {}).filter(e => {
+    if (!e.year || !e.month) return false;
+    const expYear = String(e.year);
+    const expMonth = String(e.month);
+    if (expYear !== String(ey) || (expMonth !== String(parseInt(em)) && expMonth !== em)) return false;
+    
+    // ⭐ تصفية إدخالات التعديل
+    if (e.isAdjustment === true) return false;
+    const desc = (e.desc || '').toLowerCase();
+    if (desc.includes('تعديل') || desc.includes('adjustment') || desc.includes('رصيد')) return false;
+    
+    // إذا كان المصروف مرتبط بطالب
+    if (e.studentId) {
+      const student = students[e.studentId];
+      if (!student) return false;
+      
+      // تحقق من أن الطالب برايفيت
+      if (!isPrivateType(student.type)) return false;
+      
+      // تحقق من أن الطالب دفع هذا الشهر
+      const payments = Object.values(centerIncomes).filter(inc => 
+        inc.autoFromPay && 
+        inc.studentId === e.studentId &&
+        String(inc.year) === String(ey) && 
+        (String(inc.month) === String(parseInt(em)) || String(inc.month) === em)
+      );
+      return payments.length > 0;
+    }
+    return false; // مصروفات غير مرتبطة بطلاب لا تُحسب هنا
+  }).reduce((s,e) => s + (parseFloat(e.amount)||0), 0);
+
   statsEl.innerHTML = `
-    <div class="stat-card" style="border-color:rgba(76,175,80,0.7);box-shadow:0 0 25px rgba(76,175,80,0.4);background:linear-gradient(135deg, rgba(76,175,80,0.25) 0%, rgba(56,142,60,0.18) 100%)">
-      <div class="stat-icon" style="font-size:2.8rem">💰</div>
-      <div class="stat-val" style="font-size:2.4rem;font-weight:900;color:#2e7d32">${monthTotal.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label" style="font-weight:800;font-size:1.1rem;color:#1b5e20">دخل الشهر المحصّل</div>
-      <div style="font-size:0.75rem;color:#1b5e20;margin-top:4px;font-weight:600;opacity:0.85">
-        دفعات مسجلة فعلاً
-      </div>
-    </div>
+    <!-- Card 1: الإيراد المتوقع -->
     <div class="stat-card" style="border-color:rgba(156,39,176,0.6);box-shadow:0 0 20px rgba(156,39,176,0.3);background:linear-gradient(135deg, rgba(156,39,176,0.15) 0%, rgba(123,31,162,0.15) 100%)">
       <div class="stat-icon" style="font-size:2.2rem">🎯</div>
       <div class="stat-val" style="font-size:2rem;font-weight:900;color:#7b1fa2">${expectedTotal.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label" style="font-weight:700;font-size:1rem">الدخل الشهري المتوقع</div>
+      <div class="stat-label" style="font-weight:700;font-size:1rem">الإيراد المتوقع</div>
       <div style="font-size:0.75rem;color:var(--text-muted);margin-top:6px">
-        مجموع مستحقات الطلاب المسجلين
+        مجموع مستحقات جميع الطلاب النشطين
       </div>
     </div>
-    <div class="stat-card stat-danger">
-      <div class="stat-icon">📤</div>
-      <div class="stat-val">${expTotal.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label">مصروفات الشهر</div>
+    
+    <!-- Card 2: الإيراد المحصّل -->
+    <div class="stat-card" style="border-color:rgba(76,175,80,0.7);box-shadow:0 0 25px rgba(76,175,80,0.4);background:linear-gradient(135deg, rgba(76,175,80,0.25) 0%, rgba(56,142,60,0.18) 100%)">
+      <div class="stat-icon" style="font-size:2.8rem">💰</div>
+      <div class="stat-val" style="font-size:2.4rem;font-weight:900;color:#2e7d32">${monthTotal.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label" style="font-weight:800;font-size:1.1rem;color:#1b5e20">الإيراد المحصّل</div>
+      <div style="font-size:0.75rem;color:#1b5e20;margin-top:4px;font-weight:600;opacity:0.85">
+        الدخل الفعلي المستلم (يدوي + طلاب)
+      </div>
+    </div>
+    
+    <!-- Card 3: إيراد الطلاب -->
+    <div class="stat-card" style="border-color:rgba(63,185,80,0.6);box-shadow:0 0 18px rgba(63,185,80,0.3);background:linear-gradient(135deg, rgba(63,185,80,0.12) 0%, rgba(46,125,50,0.12) 100%)">
+      <div class="stat-icon" style="font-size:2.2rem">👥</div>
+      <div class="stat-val" style="font-size:1.9rem;font-weight:900;color:#2e7d32">${autoTotal.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label" style="font-weight:700;font-size:1rem">إيراد الطلاب</div>
       <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
-        جميع المصروفات المسجلة
+        المدفوعات التلقائية من الطلاب فقط
       </div>
     </div>
-    <div class="stat-card ${netMonth>=0?'stat-success':'stat-danger'}" style="border-width:2px">
-      <div class="stat-icon" style="font-size:2rem">${netMonth>=0?'📈':'📉'}</div>
-      <div class="stat-val" style="font-size:1.8rem;font-weight:900">${netMonth.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label" style="font-weight:700">صافي ربح الشهر</div>
+    
+    <!-- Card 4: إيراد يدوي -->
+    <div class="stat-card" style="border-color:rgba(103,58,183,0.6);box-shadow:0 0 18px rgba(103,58,183,0.25);background:linear-gradient(135deg, rgba(103,58,183,0.12) 0%, rgba(81,45,168,0.12) 100%)">
+      <div class="stat-icon" style="font-size:2.2rem">✍️</div>
+      <div class="stat-val" style="font-size:1.9rem;font-weight:900;color:#5e35b1">${manualTotal.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label" style="font-weight:700;font-size:1rem">إيراد يدوي</div>
       <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
-        الدخل - المصروفات
+        الإيرادات المضافة يدوياً فقط
       </div>
     </div>
+    
+    <!-- Card 5: رصيد الخزنة التراكمي -->
     <div class="stat-card" style="border-color:rgba(33,150,243,0.6);box-shadow:0 0 20px rgba(33,150,243,0.3);background:linear-gradient(135deg, rgba(33,150,243,0.15) 0%, rgba(21,101,192,0.15) 100%);cursor:pointer" onclick="editCumulativeBalance()">
       <div class="stat-icon" style="font-size:2.2rem">🏦</div>
       <div class="stat-val" style="font-size:2rem;font-weight:900;color:#1565c0">${cumulativeBalance.toLocaleString('ar-EG')} ج</div>
       <div class="stat-label" style="font-weight:700;font-size:1rem">رصيد الخزنة التراكمي</div>
       <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
-        اضغط للتعديل
+        رقم مستقل قابل للتعديل (اضغط للتعديل)
       </div>
     </div>
+    
+    <!-- Card 6: المصروفات -->
+    <div class="stat-card stat-danger">
+      <div class="stat-icon">📤</div>
+      <div class="stat-val">${expTotal.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label">المصروفات</div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
+        جميع المصروفات المسجلة للشهر الحالي
+      </div>
+    </div>
+    
+    <!-- Card 7: مصروفات طلاب دفعوا (برايفت) -->
     <div class="stat-card" style="border-color:rgba(255,152,0,0.6);box-shadow:0 0 15px rgba(255,152,0,0.25)">
       <div class="stat-icon">💸</div>
-      <div class="stat-val">${paidStudentsExpenses.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label">مصروفات طلاب دفعوا</div>
+      <div class="stat-val">${privatePaidExpenses.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label">مصروفات طلاب دفعوا (برايفت)</div>
       <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
-        مصروفات مرتبطة بطلاب سددوا
+        مصروفات خاصة بطلاب برايفيت دفعوا هذا الشهر
       </div>
     </div>
+    
+    <!-- Card 8: متبقي لم يدفع -->
     <div class="stat-card" style="border-color:rgba(244,67,54,0.6);box-shadow:0 0 15px rgba(244,67,54,0.25)">
       <div class="stat-icon">⏳</div>
       <div class="stat-val">${remaining.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label">متبقي لم يدفع بعد</div>
+      <div class="stat-label">متبقي لم يدفع</div>
       <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
-        الفارق بين المتوقع والمحصل
+        المتوقع − إيراد الطلاب (الباقي من المستحقات)
       </div>
     </div>
-    <div class="stat-card" style="border-color:rgba(103,58,183,0.6);box-shadow:0 0 20px rgba(103,58,183,0.3);background:linear-gradient(135deg, rgba(103,58,183,0.15) 0%, rgba(81,45,168,0.15) 100%)">
-      <div class="stat-icon" style="font-size:2.2rem">📊</div>
-      <div class="stat-val" style="font-size:2rem;font-weight:900;color:#5e35b1">${termIncomes.toLocaleString('ar-EG')} ج</div>
-      <div class="stat-label" style="font-weight:700;font-size:1rem">إيرادات ${currentTermName}</div>
+    
+    <!-- صافي الربح (منفصل) -->
+    <div class="stat-card ${netMonth>=0?'stat-success':'stat-danger'}" style="border-width:2px">
+      <div class="stat-icon" style="font-size:2rem">${netMonth>=0?'📈':'📉'}</div>
+      <div class="stat-val" style="font-size:1.8rem;font-weight:900">${netMonth.toLocaleString('ar-EG')} ج</div>
+      <div class="stat-label" style="font-weight:700">صافي الربح</div>
       <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">
-        إجمالي الدخل حتى الآن
+        الإيراد المحصّل − المصروفات
       </div>
-    </div>`;
+    </div>
+  `;
 
   if (!list.length) {
     tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-receipt"></i><p>لا توجد إيرادات</p></div></td></tr>`;
