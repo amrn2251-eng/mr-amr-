@@ -1,0 +1,92 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    
+    "students": {
+      ".read": "auth != null",
+      ".indexOn": ["customCode", "phone", "grade", "status"],
+      "$studentId": {
+        ".write": "auth != null && (
+          root.child('settings/adminPhone').val() == auth.token.phone_number ||
+          root.child('settings/assistants').child(auth.uid).exists()
+        )"
+      }
+    },
+    
+    "monthData": {
+      ".read": "auth != null",
+      "$month": {
+        ".write": "auth != null && (
+          root.child('settings/adminPhone').val() == auth.token.phone_number ||
+          root.child('settings/assistants').child(auth.uid).exists()
+        )"
+      }
+    },
+    
+    "exams": {
+      ".read": "auth != null",
+      "$examId": {
+        ".write": "auth != null && (
+          root.child('settings/adminPhone').val() == auth.token.phone_number ||
+          root.child('settings/assistants').child(auth.uid).exists()
+        )"
+      }
+    },
+    
+    "examResults": {
+      ".read": "auth != null",
+      "$examId": {
+        "$studentId": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    
+    "schedules": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number"
+    },
+    
+    "income": {
+      ".read": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number",
+      ".write": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number"
+    },
+    
+    "expenses": {
+      ".read": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number",
+      ".write": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number"
+    },
+    
+    "books": {
+      ".read": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number",
+      ".write": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number"
+    },
+    
+    "settings": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number"
+    },
+    
+    "archive": {
+      ".read": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number",
+      ".write": "auth != null && root.child('settings/adminPhone').val() == auth.token.phone_number"
+    },
+    
+    "content": {
+      ".read": "auth != null",
+      ".write": "auth != null && (
+        root.child('settings/adminPhone').val() == auth.token.phone_number ||
+        root.child('settings/assistants').child(auth.uid).exists()
+      )"
+    },
+    
+    "notifications": {
+      ".read": "auth != null",
+      ".write": "auth != null && (
+        root.child('settings/adminPhone').val() == auth.token.phone_number ||
+        root.child('settings/assistants').child(auth.uid).exists()
+      )"
+    }
+  }
+}
