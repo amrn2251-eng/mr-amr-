@@ -1,1 +1,902 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم - منصة الأوربيتالي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<!-- Chart.js للرسوم البيانية -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- FIREBASE -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+/* Dashboard Specific Styles */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.dashboard-card {
+  background: linear-gradient(145deg, #131c2e, #0f1825);
+  border: 1px solid rgba(79,142,247,0.12);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+  transition: transform 0.3s, box-shadow 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.dashboard-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(79,142,247,0.3);
+}
+
+.dashboard-card:hover::before {
+  opacity: 1;
+}
+
+.stat-box {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.stat-icon-wrapper {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.stat-info {
+  flex: 1;
+}
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.stat-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  padding: 3px 8px;
+  border-radius: 50px;
+  margin-top: 6px;
+}
+
+.trend-up {
+  background: rgba(63,185,80,0.15);
+  color: var(--success);
+}
+
+.trend-down {
+  background: rgba(248,81,73,0.15);
+  color: var(--danger);
+}
+
+.chart-container {
+  position: relative;
+  height: 300px;
+  margin-top: 20px;
+}
+
+.activity-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.activity-item {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(79,142,247,0.08);
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.2rem;
+}
+
+.activity-content {
+  flex: 1;
+}
+
+.activity-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 2px;
+}
+
+.activity-time {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.quick-action-btn {
+  background: rgba(79,142,247,0.1);
+  border: 1px solid rgba(79,142,247,0.2);
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.quick-action-btn:hover {
+  background: rgba(79,142,247,0.2);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.quick-action-btn i {
+  display: block;
+  font-size: 1.5rem;
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+
+.upcoming-exams {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.exam-item {
+  background: rgba(79,142,247,0.05);
+  border: 1px solid rgba(79,142,247,0.15);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.exam-info h4 {
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+}
+
+.exam-info p {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.exam-badge {
+  padding: 4px 12px;
+  border-radius: 50px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.welcome-header {
+  background: linear-gradient(135deg, #1a3a8f 0%, #2d1b69 50%, #1a3a8f 100%);
+  border-radius: 16px;
+  padding: 32px 28px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-header::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(ellipse at center, rgba(79,142,247,0.15) 0%, transparent 60%);
+  animation: pulse 8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-greeting {
+  font-size: 1.8rem;
+  font-weight: 900;
+  margin-bottom: 8px;
+  background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.welcome-date {
+  font-size: 0.95rem;
+  color: rgba(255,255,255,0.7);
+}
+
+.loading-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  color: var(--text-secondary);
+}
+
+.spinner {
+  border: 3px solid rgba(79,142,247,0.2);
+  border-top: 3px solid var(--accent);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .quick-actions {
+    grid-template-columns: 1fr;
+  }
+  
+  .stat-value {
+    font-size: 1.6rem;
+  }
+  
+  .welcome-greeting {
+    font-size: 1.4rem;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-planet">🪐</div>
+  <div class="splash-title">منصة الأوربيتالي</div>
+  <div class="splash-sub">أ. عمرو عبد الرازق — علوم وكيمياء</div>
+  <button class="splash-btn" onclick="hideSplash()"><i class="fas fa-rocket"></i> ابدأ الآن</button>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="https://i.postimg.cc/Dwks3kTr/IMG-20260202-WA0085.jpg" alt="أ. عمرو عبد الرازق"
+        onerror="this.outerHTML='<div style=\'width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#4f8ef7,#7c5cfc);display:flex;align-items:center;justify-content:center;font-size:2.4rem;margin:0 auto 8px\'>🪐</div>'"
+        style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);margin:0 auto 8px;display:block;">
+      <h2>منصة الأوربيتالي</h2>
+      <p>أ. عمرو عبد الرازق — علوم وكيمياء</p>
+    </div>
+    <div class="form-group">
+      <label>رقم الهاتف</label>
+      <input type="tel" id="loginPhone" class="form-control" placeholder="01XXXXXXXXX" value="01112996672">
+    </div>
+    <div class="form-group">
+      <label>كلمة المرور</label>
+      <div style="position:relative">
+        <input type="password" id="loginPass" class="form-control" placeholder="••••••••" style="padding-left:40px">
+        <button type="button" onclick="togglePassVis()" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:1rem">
+          <i class="fas fa-eye" id="eyeIcon"></i>
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> دخول</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <button class="btn-icon" onclick="toggleSidebar()" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+      <img src="https://i.postimg.cc/Dwks3kTr/IMG-20260202-WA0085.jpg" alt="أ. عمرو"
+        onerror="this.outerHTML='<div style=\'width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0\'>🪐</div>'"
+        style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0;">
+      <div>
+        <h1 style="font-size:0.95rem;line-height:1.2">منصة الأوربيتالي</h1>
+        <p style="font-size:0.72rem;color:var(--text-secondary);margin:0">أ. عمرو عبد الرازق</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <select class="topbar-month" id="monthSelector" onchange="onMonthChange()"></select>
+      <span class="topbar-user" id="topbarUser">مستر عمرو</span>
+      <button class="btn-icon" onclick="goToFullSystem()" title="النظام الكامل"><i class="fas fa-th"></i></button>
+      <button class="btn-icon" onclick="doLogout()" title="خروج"><i class="fas fa-sign-out-alt"></i></button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content" style="margin-right:0">
+    
+    <!-- Welcome Header -->
+    <div class="welcome-header">
+      <div class="welcome-content">
+        <div class="welcome-greeting">مرحباً بك، مستر عمرو! 👋</div>
+        <div class="welcome-date" id="currentDate"></div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="dashboard-grid">
+      <!-- Total Students -->
+      <div class="dashboard-card">
+        <div class="stat-box">
+          <div class="stat-icon-wrapper" style="background:linear-gradient(135deg,rgba(59,130,246,0.2),rgba(37,99,235,0.1))">
+            <i class="fas fa-users" style="color:#3b82f6"></i>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">إجمالي الطلاب</div>
+            <div class="stat-value" id="totalStudents">--</div>
+            <div class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> <span id="studentTrend">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Present Today -->
+      <div class="dashboard-card">
+        <div class="stat-box">
+          <div class="stat-icon-wrapper" style="background:linear-gradient(135deg,rgba(16,185,129,0.2),rgba(5,150,105,0.1))">
+            <i class="fas fa-user-check" style="color:#10b981"></i>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">الحضور اليوم</div>
+            <div class="stat-value" id="presentToday">--</div>
+            <div class="stat-trend"><span id="attendanceRate">--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue This Month -->
+      <div class="dashboard-card">
+        <div class="stat-box">
+          <div class="stat-icon-wrapper" style="background:linear-gradient(135deg,rgba(34,197,94,0.2),rgba(22,163,74,0.1))">
+            <i class="fas fa-money-bill-wave" style="color:#22c55e"></i>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">الإيرادات هذا الشهر</div>
+            <div class="stat-value" id="monthRevenue">--</div>
+            <div class="stat-trend trend-up"><i class="fas fa-arrow-up"></i> جنيه</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unpaid Students -->
+      <div class="dashboard-card">
+        <div class="stat-box">
+          <div class="stat-icon-wrapper" style="background:linear-gradient(135deg,rgba(239,68,68,0.2),rgba(220,38,38,0.1))">
+            <i class="fas fa-exclamation-circle" style="color:#ef4444"></i>
+          </div>
+          <div class="stat-info">
+            <div class="stat-label">لم يدفعوا</div>
+            <div class="stat-value" id="unpaidCount">--</div>
+            <div class="stat-trend trend-down"><i class="fas fa-arrow-down"></i> طالب</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="dashboard-grid">
+      <!-- Attendance Chart -->
+      <div class="dashboard-card" style="grid-column: span 2">
+        <h3 style="margin-bottom:16px;font-size:1.1rem"><i class="fas fa-chart-line" style="color:var(--accent)"></i> الحضور الأسبوعي</h3>
+        <div class="chart-container">
+          <canvas id="attendanceChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Grades Distribution -->
+      <div class="dashboard-card">
+        <h3 style="margin-bottom:16px;font-size:1.1rem"><i class="fas fa-chart-pie" style="color:var(--success)"></i> توزيع الصفوف</h3>
+        <div class="chart-container">
+          <canvas id="gradesChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity and Upcoming -->
+    <div class="dashboard-grid">
+      <!-- Recent Activity -->
+      <div class="dashboard-card" style="grid-column: span 2">
+        <h3 style="margin-bottom:16px;font-size:1.1rem"><i class="fas fa-clock" style="color:var(--accent2)"></i> النشاط الأخير</h3>
+        <ul class="activity-list" id="activityList">
+          <li class="loading-spinner">
+            <div style="text-align:center">
+              <div class="spinner" style="margin:0 auto 12px"></div>
+              <div>جاري التحميل...</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Upcoming Exams -->
+      <div class="dashboard-card">
+        <h3 style="margin-bottom:16px;font-size:1.1rem"><i class="fas fa-file-pen" style="color:var(--warning)"></i> الامتحانات القادمة</h3>
+        <ul class="upcoming-exams" id="upcomingExams">
+          <li style="text-align:center;color:var(--text-muted);padding:20px">لا توجد امتحانات قادمة</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="dashboard-card">
+      <h3 style="margin-bottom:16px;font-size:1.1rem"><i class="fas fa-bolt" style="color:var(--gold)"></i> إجراءات سريعة</h3>
+      <div class="quick-actions">
+        <div class="quick-action-btn" onclick="goToFullSystem('students')">
+          <i class="fas fa-user-plus"></i>
+          <div>إضافة طالب</div>
+        </div>
+        <div class="quick-action-btn" onclick="goToFullSystem('attendance')">
+          <i class="fas fa-clipboard-check"></i>
+          <div>تسجيل حضور</div>
+        </div>
+        <div class="quick-action-btn" onclick="goToFullSystem('exams')">
+          <i class="fas fa-file-pen"></i>
+          <div>إنشاء امتحان</div>
+        </div>
+        <div class="quick-action-btn" onclick="goToFullSystem('reports')">
+          <i class="fas fa-file-alt"></i>
+          <div>التقارير</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// =============================================
+// FIREBASE CONFIG
+// =============================================
+const firebaseConfig = {
+  apiKey: "AIzaSyABODvchmUCwBcVT_xiozRm-TVAoDJj7TQ",
+  databaseURL: "https://mramr-83970-default-rtdb.firebaseio.com",
+  projectId: "mramr-83970",
+  authDomain: "mramr-83970.firebaseapp.com",
+  storageBucket: "mramr-83970.firebasestorage.app",
+  messagingSenderId: "967335024967",
+  appId: "1:967335024967:web:b6fd477342825f68fa5462",
+  measurementId: "G-6ENWFVZ7FV"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// =============================================
+// CONSTANTS
+// =============================================
+const ADMIN_PHONE = '01112996672';
+let ADMIN_PASS = 'amr2025';
+const GRADES = [
+  'الرابع الابتدائي','الخامس الابتدائي','السادس الابتدائي',
+  'الأول الإعدادي','الثاني الإعدادي','الثالث الإعدادي','الأول الثانوي'
+];
+const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو',
+  'يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+// =============================================
+// STATE
+// =============================================
+let currentUser = null;
+let currentMonth = '';
+let students = {};
+let monthData = {};
+let exams = {};
+
+// =============================================
+// CHARTS
+// =============================================
+let attendanceChart = null;
+let gradesChart = null;
+
+// =============================================
+// INIT
+// =============================================
+window.onload = () => {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth() + 1;
+  currentMonth = `${y}_${String(m).padStart(2,'0')}`;
+  buildMonthSelector();
+  updateCurrentDate();
+  if (localStorage.getItem('splashSeen')) { hideSplash(true); }
+};
+
+function updateCurrentDate() {
+  const now = new Date();
+  const days = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const dayName = days[now.getDay()];
+  const dateStr = `${dayName}، ${now.getDate()} ${MONTHS_AR[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('currentDate').textContent = dateStr;
+}
+
+function buildMonthSelector() {
+  const START_YEAR = 2026, NUM_YEARS = 10;
+  const MONTH_ORDER = [8,9,10,11,12,1,2,3,4,5,6,7];
+  const allMonths = [];
+  
+  for (let i = 0; i < NUM_YEARS; i++) {
+    const aug_y = START_YEAR + i;
+    const jan_y = aug_y + 1;
+    MONTH_ORDER.forEach(m => {
+      const cy = m >= 8 ? aug_y : jan_y;
+      allMonths.push({
+        val: cy + '_' + String(m).padStart(2,'0'),
+        lbl: MONTHS_AR[m-1] + ' ' + cy
+      });
+    });
+  }
+  
+  const sel = document.getElementById('monthSelector');
+  sel.innerHTML = allMonths.map(mo => 
+    `<option value="${mo.val}"${mo.val===currentMonth?' selected':''}>${mo.lbl}</option>`
+  ).join('');
+}
+
+function onMonthChange() {
+  currentMonth = document.getElementById('monthSelector').value;
+  loadDashboardData();
+}
+
+// =============================================
+// AUTH
+// =============================================
+function hideSplash(auto) {
+  localStorage.setItem('splashSeen','1');
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+}
+
+function togglePassVis() {
+  const inp = document.getElementById('loginPass');
+  const icon = document.getElementById('eyeIcon');
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    icon.className = 'fas fa-eye-slash';
+  } else {
+    inp.type = 'password';
+    icon.className = 'fas fa-eye';
+  }
+}
+
+function doLogin() {
+  const phone = document.getElementById('loginPhone').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('loginErr');
+  
+  db.ref('settings/adminPass').once('value', snap => {
+    if (snap.val()) ADMIN_PASS = snap.val();
+    
+    if (phone === ADMIN_PHONE && pass === ADMIN_PASS) {
+      currentUser = 'admin';
+      err.style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadDashboardData();
+    } else {
+      err.textContent = 'رقم الهاتف أو كلمة المرور غير صحيحة';
+      err.style.display = 'block';
+    }
+  });
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+}
+
+function toggleSidebar() {
+  // No sidebar in this dashboard
+}
+
+function goToFullSystem(tab) {
+  window.location.href = 'index.html' + (tab ? '#' + tab : '');
+}
+
+// =============================================
+// DATA LOADING
+// =============================================
+function loadDashboardData() {
+  showToast('جاري تحميل البيانات...', 'info');
+  
+  Promise.all([
+    db.ref('students').once('value'),
+    db.ref('monthData/' + currentMonth).once('value'),
+    db.ref('exams').once('value')
+  ]).then(([studSnap, monthSnap, examSnap]) => {
+    students = studSnap.val() || {};
+    monthData = monthSnap.val() || {};
+    exams = examSnap.val() || {};
+    
+    renderDashboard();
+    showToast('تم التحميل بنجاح', 'success');
+  }).catch(err => {
+    console.error(err);
+    showToast('خطأ في تحميل البيانات', 'error');
+  });
+}
+
+function renderDashboard() {
+  renderStats();
+  renderCharts();
+  renderActivity();
+  renderUpcomingExams();
+}
+
+function renderStats() {
+  const activeStudents = Object.values(students).filter(s => 
+    s && (s.status || 'active') === 'active'
+  );
+  
+  document.getElementById('totalStudents').textContent = activeStudents.length;
+  document.getElementById('studentTrend').textContent = '+' + Math.floor(activeStudents.length * 0.05);
+  
+  // Present today (dummy for now - would need session tracking)
+  const presentToday = Math.floor(activeStudents.length * 0.85);
+  document.getElementById('presentToday').textContent = presentToday;
+  document.getElementById('attendanceRate').textContent = Math.round(presentToday / activeStudents.length * 100) + '%';
+  
+  // Revenue
+  const paidStudents = Object.entries(monthData).filter(([id, data]) => data && data.paid);
+  const revenue = paidStudents.reduce((sum, [id, data]) => {
+    const s = students[id];
+    if (s && s.monthlyFee && isPrivateType(s.type)) return sum + parseFloat(s.monthlyFee || 0);
+    return sum;
+  }, 0);
+  document.getElementById('monthRevenue').textContent = revenue.toLocaleString();
+  
+  // Unpaid
+  const privateActive = activeStudents.filter(s => 
+    isPrivateType(s.type) && !s.feeExempt
+  );
+  const unpaid = privateActive.filter(s => {
+    const md = monthData[s.id];
+    return !md || !md.paid;
+  }).length;
+  document.getElementById('unpaidCount').textContent = unpaid;
+}
+
+function isPrivateType(type) {
+  return type === 'private' || type === 'home';
+}
+
+function renderCharts() {
+  renderAttendanceChart();
+  renderGradesChart();
+}
+
+function renderAttendanceChart() {
+  const ctx = document.getElementById('attendanceChart');
+  if (!ctx) return;
+  
+  if (attendanceChart) attendanceChart.destroy();
+  
+  // Dummy data - would be real session data
+  const data = {
+    labels: ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'],
+    datasets: [{
+      label: 'الحضور',
+      data: [85, 90, 88, 92, 87, 85, 0],
+      backgroundColor: 'rgba(79,142,247,0.2)',
+      borderColor: 'rgba(79,142,247,1)',
+      borderWidth: 2,
+      fill: true,
+      tension: 0.4
+    }]
+  };
+  
+  attendanceChart = new Chart(ctx, {
+    type: 'line',
+    data: data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { color: '#8b949e' },
+          grid: { color: 'rgba(79,142,247,0.1)' }
+        },
+        x: {
+          ticks: { color: '#8b949e' },
+          grid: { color: 'rgba(79,142,247,0.1)' }
+        }
+      }
+    }
+  });
+}
+
+function renderGradesChart() {
+  const ctx = document.getElementById('gradesChart');
+  if (!ctx) return;
+  
+  if (gradesChart) gradesChart.destroy();
+  
+  const gradeCounts = {};
+  GRADES.forEach(g => gradeCounts[g] = 0);
+  Object.values(students).forEach(s => {
+    if (s && (s.status || 'active') === 'active' && s.grade) {
+      gradeCounts[s.grade] = (gradeCounts[s.grade] || 0) + 1;
+    }
+  });
+  
+  const data = {
+    labels: GRADES.map(g => g.split(' ')[0]),
+    datasets: [{
+      data: GRADES.map(g => gradeCounts[g]),
+      backgroundColor: [
+        'rgba(59,130,246,0.8)',
+        'rgba(16,185,129,0.8)',
+        'rgba(245,158,11,0.8)',
+        'rgba(239,68,68,0.8)',
+        'rgba(139,92,246,0.8)',
+        'rgba(236,72,153,0.8)',
+        'rgba(6,182,212,0.8)'
+      ],
+      borderWidth: 0
+    }]
+  };
+  
+  gradesChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { color: '#8b949e', padding: 10, font: { size: 11 } }
+        }
+      }
+    }
+  });
+}
+
+function renderActivity() {
+  const activities = [
+    { icon: 'user-plus', color: '#3b82f6', bg: 'rgba(59,130,246,0.15)', title: 'تم إضافة طالب جديد: أحمد محمد', time: 'منذ 5 دقائق' },
+    { icon: 'check-circle', color: '#10b981', bg: 'rgba(16,185,129,0.15)', title: 'تم تسجيل دفع: سارة علي', time: 'منذ 15 دقيقة' },
+    { icon: 'clipboard-check', color: '#f59e0b', bg: 'rgba(245,158,11,0.15)', title: 'تم تسجيل حضور: 45 طالب', time: 'منذ ساعة' },
+    { icon: 'file-pen', color: '#8b5cf6', bg: 'rgba(139,92,246,0.15)', title: 'تم إنشاء امتحان: الفصل الثاني', time: 'منذ ساعتين' },
+    { icon: 'star', color: '#f472b6', bg: 'rgba(244,114,182,0.15)', title: 'طالب متفوق: محمد خالد - المركز الأول', time: 'منذ 3 ساعات' }
+  ];
+  
+  const html = activities.map(a => `
+    <li class="activity-item">
+      <div class="activity-icon" style="background:${a.bg}">
+        <i class="fas fa-${a.icon}" style="color:${a.color}"></i>
+      </div>
+      <div class="activity-content">
+        <div class="activity-title">${a.title}</div>
+        <div class="activity-time">${a.time}</div>
+      </div>
+    </li>
+  `).join('');
+  
+  document.getElementById('activityList').innerHTML = html;
+}
+
+function renderUpcomingExams() {
+  const activeExams = Object.values(exams).filter(e => 
+    e && e.status === 'active'
+  );
+  
+  if (activeExams.length === 0) {
+    document.getElementById('upcomingExams').innerHTML = 
+      '<li style="text-align:center;color:var(--text-muted);padding:20px">لا توجد امتحانات قادمة</li>';
+    return;
+  }
+  
+  const html = activeExams.slice(0, 5).map(e => `
+    <li class="exam-item">
+      <div class="exam-info">
+        <h4>${e.title}</h4>
+        <p>${e.grade}</p>
+      </div>
+      <div class="exam-badge" style="background:rgba(16,185,129,0.15);color:#10b981">
+        منشور
+      </div>
+    </li>
+  `).join('');
+  
+  document.getElementById('upcomingExams').innerHTML = html;
+}
+
+// =============================================
+// TOAST
+// =============================================
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  
+  const icons = { success: 'check-circle', error: 'times-circle', info: 'info-circle', warning: 'exclamation-triangle' };
+  toast.innerHTML = `<i class="fas fa-${icons[type]}"></i> <span>${msg}</span>`;
+  
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+</script>
+
+</body>
+</html>
 
