@@ -3685,6 +3685,7 @@ async function loadAllData() {
   ]);
   loadWAGroupLinks();
   loadExamsData();
+  loadExamVisibilityData();
 }
 
 function loadSettings() {
@@ -3895,6 +3896,37 @@ function loadExpenses() {
       console.log(`📦 Loaded ${Object.keys(expenses).length} expenses from Firebase`);
       resolve();
     });
+  });
+}
+
+// =============================================
+// 📅 LOAD EXAM VISIBILITY DATA (for parent view)
+// =============================================
+function loadExamVisibilityData() {
+  // تحميل بيانات الامتحانات للتحقق من visibilityDate
+  db.ref(`monthData/${currentMonth}/_examSchedules`).on('value', snap => {
+    const schedules = snap.val() || {};
+    window._examVisibilityData = {};
+    
+    // تحويل visibilityDate من ISO string إلى timestamp
+    for (let i = 1; i <= 8; i++) {
+      const examKey = `e${i}`;
+      const schedule = schedules[examKey];
+      if (schedule && schedule.visibilityDate) {
+        try {
+          window._examVisibilityData[examKey] = new Date(schedule.visibilityDate).getTime();
+        } catch (e) {
+          console.warn(`⚠️ Invalid visibilityDate for ${examKey}:`, schedule.visibilityDate);
+        }
+      }
+    }
+    
+    console.log(`📅 Loaded exam visibility data:`, window._examVisibilityData);
+    
+    // إعادة رندر parent portal إذا كان المستخدم ولي أمر
+    if (currentUser === 'parent') {
+      renderParentPortal();
+    }
   });
 }
 
@@ -8491,6 +8523,9 @@ function buildParentStudentCard(id) {
   // تحميل إعدادات الدرجات للمرحلة
   const gradeMaxScores = (window._examMaxScoresByGrade && window._examMaxScoresByGrade[s.grade]) || {};
   
+  // ✅ تحميل بيانات الامتحانات للتحقق من visibilityDate
+  const examVisibility = window._examVisibilityData || {};
+  
   // حساب المجموع الكلي بناءً على الدرجات الفعلية والقصوى
   let totalScore = 0;
   let totalMaxScore = 0;
@@ -8501,21 +8536,39 @@ function buildParentStudentCard(id) {
     scoresHtml = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.9rem">📝 طالب امتحانات فقط - لا توجد درجات</div>';
   } else {
     scoresHtml = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">';
+    const now = Date.now();
+    
     for (let i = 1; i <= 8; i++) {
       const v = md.exams?.[`e${i}`];
       const hasVal = v != null && v !== '';
       const maxScore = gradeMaxScores[`e${i}`] != null ? gradeMaxScores[`e${i}`] : 10;
       
-      // حساب المجموع
+      // إخفاء الامتحان لو الدرجة القصوى = 0 (يعني مفيش امتحان)
+      if (maxScore === 0) continue;
+      
+      // ✅ التحقق من visibilityDate للامتحان
+      const examKey = `e${i}`;
+      const visibilityTimestamp = examVisibility[examKey];
+      const isVisible = !visibilityTimestamp || now >= visibilityTimestamp;
+      
+      if (!isVisible) {
+        // الامتحان مجدول — عرض بدج "مجدول" بدلاً من الدرجة
+        scoresHtml += `
+          <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 6px;text-align:center">
+            <div style="font-size:0.72rem;color:var(--text-secondary);margin-bottom:4px">اختبار ${i}</div>
+            <div style="font-size:0.9rem;color:var(--warning)">🕐</div>
+            <div style="font-size:0.68rem;color:var(--text-muted)">مجدول</div>
+          </div>`;
+        continue;
+      }
+      
+      // حساب المجموع (فقط للامتحانات المرئية)
       if (hasVal) totalScore += parseFloat(v) || 0;
       if (maxScore > 0) totalMaxScore += maxScore;
       
       // حساب النسبة المئوية لتحديد اللون
       const percentage = hasVal ? (parseFloat(v) / maxScore * 100) : 0;
       const color = hasVal ? (percentage >= 70 ? 'var(--success)' : percentage >= 50 ? 'var(--warning)' : 'var(--danger)') : 'var(--text-muted)';
-      
-      // إخفاء الامتحان لو الدرجة القصوى = 0 (يعني مفيش امتحان)
-      if (maxScore === 0) continue;
       
       scoresHtml += `
         <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:8px 6px;text-align:center">
