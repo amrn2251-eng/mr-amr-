@@ -1,185 +1,514 @@
-/**
- * Service Worker for ORBITALY Platform
- * Enables offline functionality and caching
- */
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تطبيق الطالب - منصة الأوربيتالي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+.student-header {
+  background: linear-gradient(135deg, #1a3a8f 0%, #2d1b69 50%, #1a3a8f 100%);
+  padding: 24px 20px;
+  text-align: center;
+  border-radius: 0 0 20px 20px;
+  margin-bottom: 20px;
+}
 
-// ⚠️ تم تحديث رقم الإصدار لحذف الـ Cache القديم
-const CACHE_VERSION = 'orbitaly-v2.1.0'; // 👈 غيّر الرقم كل مرة تحدّث الموقع
-const CACHE_NAME = `orbitaly-cache-${CACHE_VERSION}`;
+.student-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 4px solid rgba(255,255,255,0.3);
+  margin: 0 auto 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+}
 
-// Files to cache immediately
-const STATIC_CACHE = [
-  '/',
-  '/dashboard.html',
-  '/index.html',
-  '/student-app.html',
-  '/ai-assistant.html',
-  '/style.css',
-  '/manifest.json',
-  '/js/utils.js',
-  '/config/constants.js',
-  '/config/firebase-config.js'
-];
+.student-name {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
 
-// Install event - cache static resources
-self.addEventListener('install', event => {
-  console.log('🪐 Service Worker: Installing v2.1.0...');
+.student-code {
+  font-size: 0.85rem;
+  color: rgba(255,255,255,0.7);
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  padding: 0 16px;
+  margin-bottom: 24px;
+}
+
+.menu-item {
+  background: linear-gradient(145deg, #131c2e, #0f1825);
+  border: 1px solid rgba(79,142,247,0.15);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.menu-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 25px rgba(79,142,247,0.3);
+  border-color: var(--accent);
+}
+
+.menu-icon {
+  font-size: 2.5rem;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.menu-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.menu-badge {
+  display: inline-block;
+  background: var(--danger);
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 0.7rem;
+  line-height: 20px;
+  margin-right: 4px;
+}
+
+.info-card {
+  background: linear-gradient(145deg, #131c2e, #0f1825);
+  border: 1px solid rgba(79,142,247,0.15);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 0 16px 16px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(79,142,247,0.08);
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.content-list {
+  padding: 0 16px;
+}
+
+.content-item {
+  background: rgba(79,142,247,0.05);
+  border: 1px solid rgba(79,142,247,0.15);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.content-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+}
+
+.content-info {
+  flex: 1;
+}
+
+.content-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.content-meta {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#4f8ef7,#7c5cfc);display:flex;align-items:center;justify-content:center;font-size:2.4rem;margin:0 auto 8px">🎓</div>
+      <h2>تطبيق الطالب</h2>
+      <p>منصة الأوربيتالي</p>
+    </div>
+    <div class="form-group">
+      <label>كود الطالب</label>
+      <input type="text" id="studentCode" class="form-control" placeholder="أدخل الكود" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="doLogin()"><i class="fas fa-sign-in-alt"></i> دخول</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none;min-height:100vh;background:var(--bg-primary)">
   
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => {
-        console.log('📦 Service Worker: Caching files');
-        return cache.addAll(STATIC_CACHE);
-      })
-      .then(() => {
-        console.log('✅ Service Worker: Installed successfully');
-        // 👇 إجبار التحديث الفوري
-        return self.skipWaiting();
-      })
-      .catch(err => {
-        console.error('❌ Service Worker: Installation failed', err);
-      })
-  );
-});
+  <!-- Student Header -->
+  <div class="student-header">
+    <div class="student-avatar" id="studentAvatar">👤</div>
+    <div class="student-name" id="studentName">اسم الطالب</div>
+    <div class="student-code" id="displayCode">الكود: --</div>
+  </div>
 
-// Activate event - clean old caches
-self.addEventListener('activate', event => {
-  console.log('🪐 Service Worker: Activating...');
-  
-  event.waitUntil(
-    caches.keys()
-      .then(cacheNames => {
-        return Promise.all(
-          cacheNames.map(cacheName => {
-            if (cacheName !== CACHE_NAME) {
-              console.log('🗑️ Service Worker: Deleting old cache:', cacheName);
-              return caches.delete(cacheName);
-            }
-          })
-        );
-      })
-      .then(() => {
-        console.log('✅ Service Worker: Activated');
-        return self.clients.claim();
-      })
-  );
-});
+  <!-- Menu Grid -->
+  <div class="menu-grid">
+    <div class="menu-item" onclick="showSection('grades')">
+      <i class="fas fa-star menu-icon" style="color:#f59e0b"></i>
+      <div class="menu-title">الدرجات والنتائج</div>
+    </div>
+    <div class="menu-item" onclick="showSection('attendance')">
+      <i class="fas fa-clipboard-check menu-icon" style="color:#10b981"></i>
+      <div class="menu-title">الحضور والغياب</div>
+    </div>
+    <div class="menu-item" onclick="showSection('materials')">
+      <i class="fas fa-book menu-icon" style="color:#3b82f6"></i>
+      <div class="menu-title">المذكرات والملفات</div>
+    </div>
+    <div class="menu-item" onclick="showSection('videos')">
+      <i class="fas fa-play-circle menu-icon" style="color:#ef4444"></i>
+      <div class="menu-title">الفيديوهات</div>
+    </div>
+    <div class="menu-item" onclick="showSection('assignments')">
+      <i class="fas fa-tasks menu-icon" style="color:#8b5cf6"></i>
+      <div class="menu-title">
+        الواجبات
+        <span class="menu-badge" id="assignmentBadge" style="display:none">0</span>
+      </div>
+    </div>
+    <div class="menu-item" onclick="showSection('exams')">
+      <i class="fas fa-file-pen menu-icon" style="color:#ec4899"></i>
+      <div class="menu-title">الامتحانات</div>
+    </div>
+  </div>
 
-// Fetch event - Network First Strategy (يجيب من النت الأول، لو مافيش نت يجيب من الـ Cache)
-self.addEventListener('fetch', event => {
-  const { request } = event;
-  const url = new URL(request.url);
+  <!-- Content Sections -->
+  <div id="contentArea">
+    <div class="info-card">
+      <div style="text-align:center;padding:40px 20px;color:var(--text-muted)">
+        <i class="fas fa-hand-pointer" style="font-size:3rem;margin-bottom:16px;display:block"></i>
+        <p>اختر قسماً من الأعلى لعرض المحتوى</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logout Button -->
+  <div style="padding:0 16px 24px">
+    <button class="btn btn-secondary" style="width:100%" onclick="doLogout()">
+      <i class="fas fa-sign-out-alt"></i> خروج
+    </button>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyABODvchmUCwBcVT_xiozRm-TVAoDJj7TQ",
+  databaseURL: "https://mramr-83970-default-rtdb.firebaseio.com",
+  projectId: "mramr-83970"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let currentStudent = null;
+let currentMonth = '';
+
+window.onload = () => {
+  const now = new Date();
+  currentMonth = `${now.getFullYear()}_${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
+
+function doLogin() {
+  const code = document.getElementById('studentCode').value.trim();
+  const err = document.getElementById('loginErr');
   
-  // Skip Firebase requests
-  if (url.hostname.includes('firebase')) {
+  if (!code) {
+    err.textContent = 'أدخل الكود';
+    err.style.display = 'block';
     return;
   }
   
-  // Skip Chrome extensions
-  if (url.protocol === 'chrome-extension:') {
-    return;
-  }
-  
-  // 🌐 استراتيجية جديدة: Network First (يجيب من النت الأول)
-  event.respondWith(
-    fetch(request)
-      .then(networkResponse => {
-        // لو النت شغال، احفظ في الـ Cache وارجع الملف الجديد
-        if (networkResponse && networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => {
-            cache.put(request, responseClone);
-          });
-        }
-        return networkResponse;
-      })
-      .catch(error => {
-        // لو مافيش نت، جيب من الـ Cache
-        console.log('📦 Serving from cache (offline):', request.url);
-        return caches.match(request).then(cachedResponse => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          
-          // لو مش موجود في الـ Cache، ارجع صفحة offline
-          if (request.mode === 'navigate') {
-            return caches.match('/offline.html');
-          }
-          
-          throw error;
-        });
-      })
-  );
-});
+  db.ref('students').orderByChild('customCode').equalTo(code).once('value', snap => {
+    const data = snap.val();
+    if (!data) {
+      err.textContent = 'الكود غير صحيح';
+      err.style.display = 'block';
+      return;
+    }
+    
+    const studentId = Object.keys(data)[0];
+    currentStudent = { id: studentId, ...data[studentId] };
+    
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    
+    loadStudentData();
+  });
+}
 
-// Background sync for offline actions
-self.addEventListener('sync', event => {
-  console.log('🔄 Service Worker: Background sync');
+function loadStudentData() {
+  document.getElementById('studentName').textContent = currentStudent.name;
+  document.getElementById('displayCode').textContent = `الكود: ${currentStudent.customCode}`;
   
-  if (event.tag === 'sync-data') {
-    event.waitUntil(syncData());
-  }
-});
+  const icon = currentStudent.gender === 'female' ? '👩‍🎓' : '👨‍🎓';
+  document.getElementById('studentAvatar').textContent = icon;
+}
 
-async function syncData() {
-  try {
-    // Sync logic here
-    console.log('📡 Syncing data...');
-    return Promise.resolve();
-  } catch (error) {
-    console.error('❌ Sync failed:', error);
-    return Promise.reject(error);
+function showSection(section) {
+  const contentArea = document.getElementById('contentArea');
+  
+  switch(section) {
+    case 'grades':
+      loadGrades(contentArea);
+      break;
+    case 'attendance':
+      loadAttendance(contentArea);
+      break;
+    case 'materials':
+      loadMaterials(contentArea);
+      break;
+    case 'videos':
+      loadVideos(contentArea);
+      break;
+    case 'assignments':
+      loadAssignments(contentArea);
+      break;
+    case 'exams':
+      loadExams(contentArea);
+      break;
   }
 }
 
-// Push notifications
-self.addEventListener('push', event => {
-  console.log('🔔 Push notification received');
+function loadGrades(container) {
+  container.innerHTML = '<div class="info-card"><h3 style="margin-bottom:16px"><i class="fas fa-star" style="color:#f59e0b"></i> الدرجات والنتائج</h3></div>';
   
-  const data = event.data ? event.data.json() : {};
-  const title = data.title || 'منصة الأوربيتالي';
-  const options = {
-    body: data.body || 'لديك إشعار جديد',
-    icon: '/assets/icons/icon-192x192.png',
-    badge: '/assets/icons/icon-96x96.png',
-    data: data.url || '/',
-    vibrate: [200, 100, 200],
-    tag: data.tag || 'default',
-    requireInteraction: data.requireInteraction || false
-  };
-  
-  event.waitUntil(
-    self.registration.showNotification(title, options)
-  );
-});
+  // تحميل الدرجات والجدول الزمني
+  Promise.all([
+    db.ref(`monthData/${currentMonth}/${currentStudent.id}/exams`).once('value'),
+    db.ref(`monthData/${currentMonth}/_examSchedules/${currentStudent.grade}`).once('value')
+  ]).then(([examsSnap, schedulesSnap]) => {
+    const exams = examsSnap.val() || {};
+    const schedules = schedulesSnap.val() || {};
+    const now = new Date();
+    
+    // فلترة الامتحانات بناءً على الجدولة
+    const visibleExams = Object.entries(exams).filter(([key, score]) => {
+      if (score === null || score === '') return false;
+      
+      // التحقق من الجدولة
+      const schedule = schedules[key];
+      if (schedule?.visibilityDate) {
+        const scheduleTime = new Date(schedule.visibilityDate);
+        return now >= scheduleTime; // إظهار فقط إذا حان الوقت
+      }
+      
+      return true; // بدون جدولة = ظهور فوري
+    });
+    
+    if (visibleExams.length === 0) {
+      container.innerHTML += '<div class="info-card"><p style="text-align:center;color:var(--text-muted)">لا توجد درجات متاحة للعرض حالياً</p></div>';
+      return;
+    }
+    
+    const total = visibleExams.reduce((sum, [k, v]) => sum + parseFloat(v || 0), 0);
+    
+    let html = `<div class="info-card">`;
+    visibleExams.forEach(([key, score], i) => {
+      const examNum = key.replace('e', '');
+      html += `
+        <div class="info-row">
+          <span>امتحان ${examNum}</span>
+          <span style="font-weight:700;color:var(--accent)">${score} درجة</span>
+        </div>
+      `;
+    });
+    html += `
+      <div class="info-row" style="background:rgba(79,142,247,0.1);margin-top:10px;padding:12px;border-radius:8px">
+        <span style="font-weight:700">المجموع الكلي</span>
+        <span style="font-weight:900;color:var(--success);font-size:1.2rem">${total}</span>
+      </div>
+    </div>`;
+    
+    container.innerHTML += html;
+  });
+}
 
-// Notification click
-self.addEventListener('notificationclick', event => {
-  console.log('🔔 Notification clicked');
+function loadAttendance(container) {
+  container.innerHTML = '<div class="info-card"><h3 style="margin-bottom:16px"><i class="fas fa-clipboard-check" style="color:#10b981"></i> الحضور والغياب</h3></div>';
   
-  event.notification.close();
-  
-  event.waitUntil(
-    clients.openWindow(event.notification.data || '/')
-  );
-});
+  db.ref(`monthData/${currentMonth}/${currentStudent.id}/attendance`).once('value', snap => {
+    const attendance = snap.val() || {};
+    const sessions = Object.entries(attendance).filter(([k, v]) => k.startsWith('s'));
+    const attended = sessions.filter(([k, v]) => v === true).length;
+    const percentage = Math.round((attended / 8) * 100);
+    
+    let html = `<div class="info-card">
+      <div style="text-align:center;margin-bottom:20px">
+        <div style="font-size:3rem;font-weight:900;color:${percentage >= 75 ? 'var(--success)' : 'var(--danger)'}">
+          ${percentage}%
+        </div>
+        <div style="color:var(--text-secondary)">نسبة الحضور</div>
+      </div>
+      <div class="info-row">
+        <span>عدد الحصص الحاضر</span>
+        <span style="color:var(--success);font-weight:700">${attended}</span>
+      </div>
+      <div class="info-row">
+        <span>عدد الحصص الغائب</span>
+        <span style="color:var(--danger);font-weight:700">${8 - attended}</span>
+      </div>
+    </div>`;
+    
+    container.innerHTML += html;
+  });
+}
 
-// Message from client
-self.addEventListener('message', event => {
-  console.log('💬 Message from client:', event.data);
-  
-  if (event.data.action === 'skipWaiting') {
-    self.skipWaiting();
-  }
-  
-  if (event.data.action === 'clearCache') {
-    event.waitUntil(
-      caches.keys().then(cacheNames => {
-        return Promise.all(
-          cacheNames.map(cacheName => caches.delete(cacheName))
-        );
-      })
-    );
-  }
-});
+function loadMaterials(container) {
+  container.innerHTML = `
+    <div class="info-card">
+      <h3 style="margin-bottom:16px"><i class="fas fa-book" style="color:#3b82f6"></i> المذكرات والملفات</h3>
+    </div>
+    <div class="content-list">
+      <div class="content-item">
+        <div class="content-icon"><i class="fas fa-file-pdf"></i></div>
+        <div class="content-info">
+          <div class="content-title">مذكرة الوحدة الأولى</div>
+          <div class="content-meta">PDF • 2.5 MB • منذ يومين</div>
+        </div>
+        <button class="btn btn-sm btn-primary"><i class="fas fa-download"></i></button>
+      </div>
+      <div class="content-item">
+        <div class="content-icon" style="background:linear-gradient(135deg,#10b981,#059669)"><i class="fas fa-file-word"></i></div>
+        <div class="content-info">
+          <div class="content-title">ملخص الفصل الثاني</div>
+          <div class="content-meta">DOCX • 1.2 MB • منذ 3 أيام</div>
+        </div>
+        <button class="btn btn-sm btn-primary"><i class="fas fa-download"></i></button>
+      </div>
+      <div class="info-card" style="margin-top:12px">
+        <p style="text-align:center;color:var(--text-muted);margin:0">
+          <i class="fas fa-info-circle"></i> سيتم إضافة المزيد من المحتوى قريباً
+        </p>
+      </div>
+    </div>
+  `;
+}
 
+function loadVideos(container) {
+  container.innerHTML = `
+    <div class="info-card">
+      <h3 style="margin-bottom:16px"><i class="fas fa-play-circle" style="color:#ef4444"></i> الفيديوهات التعليمية</h3>
+    </div>
+    <div class="content-list">
+      <div class="content-item">
+        <div class="content-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626)"><i class="fas fa-play"></i></div>
+        <div class="content-info">
+          <div class="content-title">شرح الدرس الأول - الذرة</div>
+          <div class="content-meta">فيديو • 45 دقيقة • منذ يوم</div>
+        </div>
+        <button class="btn btn-sm btn-danger"><i class="fas fa-play"></i></button>
+      </div>
+      <div class="info-card" style="margin-top:12px">
+        <p style="text-align:center;color:var(--text-muted);margin:0">
+          <i class="fas fa-info-circle"></i> جاري تحميل المزيد من الفيديوهات
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+function loadAssignments(container) {
+  container.innerHTML = `
+    <div class="info-card">
+      <h3 style="margin-bottom:16px"><i class="fas fa-tasks" style="color:#8b5cf6"></i> الواجبات</h3>
+      <p style="text-align:center;color:var(--text-muted);padding:40px 20px">
+        <i class="fas fa-clipboard-list" style="font-size:3rem;margin-bottom:12px;display:block"></i>
+        لا توجد واجبات جديدة حالياً
+      </p>
+    </div>
+  `;
+}
+
+function loadExams(container) {
+  container.innerHTML = '<div class="info-card"><h3 style="margin-bottom:16px"><i class="fas fa-file-pen" style="color:#ec4899"></i> الامتحانات</h3></div>';
+  
+  db.ref('exams').orderByChild('grade').equalTo(currentStudent.grade).once('value', snap => {
+    const exams = snap.val() || {};
+    const activeExams = Object.entries(exams).filter(([id, e]) => e && e.status === 'active');
+    
+    if (activeExams.length === 0) {
+      container.innerHTML += '<div class="info-card"><p style="text-align:center;color:var(--text-muted)">لا توجد امتحانات متاحة حالياً</p></div>';
+      return;
+    }
+    
+    let html = '<div class="content-list">';
+    activeExams.forEach(([id, exam]) => {
+      html += `
+        <div class="content-item">
+          <div class="content-icon" style="background:linear-gradient(135deg,#ec4899,#db2777)"><i class="fas fa-file-pen"></i></div>
+          <div class="content-info">
+            <div class="content-title">${exam.title}</div>
+            <div class="content-meta">مدة الامتحان: ${exam.duration || 60} دقيقة</div>
+          </div>
+          <button class="btn btn-sm btn-primary" onclick="startExam('${id}')"><i class="fas fa-play"></i> ابدأ</button>
+        </div>
+      `;
+    });
+    html += '</div>';
+    container.innerHTML += html;
+  });
+}
+
+function startExam(examId) {
+  window.location.href = `index.html#exam-${examId}`;
+}
+
+function doLogout() {
+  currentStudent = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('studentCode').value = '';
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icons = { success: 'check-circle', error: 'times-circle', info: 'info-circle' };
+  toast.innerHTML = `<i class="fas fa-${icons[type]}"></i> <span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+</script>
+
+</body>
+</html>
