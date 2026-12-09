@@ -639,14 +639,18 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
         </div>
         <!-- Books Tracking -->
         <div class="card" style="margin-top:16px;border-color:rgba(240,192,64,0.4)" id="booksPanel">
-          <div class="card-header">
-            <span class="card-title"><i class="fas fa-book" style="color:var(--gold)"></i> متابعة فلوس الكتب</span>
-            <button class="btn btn-xs btn-secondary" onclick="openAddBook()"><i class="fas fa-plus"></i> إضافة كتاب</button>
+          <div class="card-header" style="padding:14px 18px;cursor:pointer;user-select:none" onclick="toggleBooksPanel()">
+            <div style="display:flex;align-items:center;gap:10px">
+              <i class="fas fa-chevron-down" id="books-toggle-icon" style="color:var(--gold);transition:transform 0.3s"></i>
+              <span class="card-title"><i class="fas fa-book" style="color:var(--gold)"></i> متابعة فلوس الكتب</span>
+            </div>
+            <button class="btn btn-xs btn-secondary" onclick="event.stopPropagation();openAddBook()"><i class="fas fa-plus"></i> إضافة كتاب</button>
           </div>
-          <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:12px">أرباح الكتب لا تُحتسب في الإيرادات</p>
-          <div class="stats-grid" id="booksStats" style="margin-bottom:12px"></div>
-          <div class="table-wrap">
-            <table id="booksTable">
+          <div id="booksPanelContent" style="display:none">
+            <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:12px;padding:0 18px">أرباح الكتب لا تُحتسب في الإيرادات</p>
+            <div class="stats-grid" id="booksStats" style="margin-bottom:12px;padding:0 18px"></div>
+            <div class="table-wrap">
+              <table id="booksTable">
               <thead><tr>
                 <th>اسم الكتاب</th><th>سعر الـ PDF</th><th>سعر الطباعة/نسخة</th>
                 <th>نسخ مطبوعة</th><th>فلوس الطباعة الكلية</th><th></th>غلاف مصمم</th><th>سعر الغلاف</th>
@@ -655,19 +659,25 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
               <tbody id="booksBody"></tbody>
             </table>
           </div>
-        </div
+          </div>
+        </div>
       
         <!-- /Books Tracking -->
         <!-- Observer Accounts -->
         <div class="card" style="margin-top:16px;border-color:rgba(88,166,255,0.4)">
-          <div class="card-header">
-            <span class="card-title"><i class="fas fa-eye" style="color:var(--info)"></i> حسابات المتابعة (قراءة فقط)</span>
-            <button class="btn btn-xs btn-secondary" onclick="addObserverRow()"><i class="fas fa-plus"></i> إضافة</button>
+          <div class="card-header" style="padding:14px 18px;cursor:pointer;user-select:none" onclick="toggleObserversPanel()">
+            <div style="display:flex;align-items:center;gap:10px">
+              <i class="fas fa-chevron-down" id="observers-toggle-icon" style="color:var(--info);transition:transform 0.3s"></i>
+              <span class="card-title"><i class="fas fa-eye" style="color:var(--info)"></i> حسابات المتابعة (قراءة فقط)</span>
+            </div>
+            <button class="btn btn-xs btn-secondary" onclick="event.stopPropagation();addObserverRow()"><i class="fas fa-plus"></i> إضافة</button>
           </div>
-          <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:12px">المتابع يشوف كل البيانات بدون صلاحية تعديل أو حذف — مناسب لحساب متابعة شخصي.</p>
-          <div id="observers-list"></div>
-          <button class="btn btn-secondary" style="margin-top:10px" onclick="saveAllObservers()"><i class="fas fa-save"></i> حفظ</button>
-          <div id="observerStatus" style="margin-top:8px;font-size:0.82rem;color:var(--text-muted)"></div>
+          <div id="observersPanelContent" style="display:none;padding:0 18px 14px">
+            <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:12px">المتابع يشوف كل البيانات بدون صلاحية تعديل أو حذف — مناسب لحساب متابعة شخصي.</p>
+            <div id="observers-list"></div>
+            <button class="btn btn-secondary" style="margin-top:10px" onclick="saveAllObservers()"><i class="fas fa-save"></i> حفظ</button>
+            <div id="observerStatus" style="margin-top:8px;font-size:0.82rem;color:var(--text-muted)"></div>
+          </div>
         </div>
         <!-- /Observer Accounts -->
         <!-- WhatsApp Group Links -->
@@ -682,14 +692,19 @@ console.log('🪐 منصة الأوربيتالي - بدء التحميل...');
         </div>
         <!-- /WhatsApp Group Links -->
         <div class="card" style="margin-top:16px;border-color:rgba(124,92,252,0.4)">
-          <div class="card-header">
-            <span class="card-title"><i class="fas fa-user-shield" style="color:var(--accent2)"></i> حسابات المساعدين</span>
-            <button class="btn btn-xs btn-secondary" onclick="addAssistantRow()"><i class="fas fa-plus"></i> إضافة مساعد</button>
+          <div class="card-header" style="padding:14px 18px;cursor:pointer;user-select:none" onclick="toggleAssistantsPanel()">
+            <div style="display:flex;align-items:center;gap:10px">
+              <i class="fas fa-chevron-down" id="assistants-toggle-icon" style="color:var(--accent2);transition:transform 0.3s"></i>
+              <span class="card-title"><i class="fas fa-user-shield" style="color:var(--accent2)"></i> حسابات المساعدين</span>
+            </div>
+            <button class="btn btn-xs btn-secondary" onclick="event.stopPropagation();addAssistantRow()"><i class="fas fa-plus"></i> إضافة مساعد</button>
           </div>
-          <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:12px">يستطيع المساعد إضافة الطلاب وتسجيل الحضور والدرجات — بدون وصول للخزنة أو الأرشيف.</p>
-          <div id="assistants-list"></div>
-          <button class="btn btn-secondary" style="margin-top:10px" onclick="saveAllAssistants()"><i class="fas fa-save"></i> حفظ جميع المساعدين</button>
-          <div id="assistantStatus" style="margin-top:8px;font-size:0.82rem;color:var(--text-muted)"></div>
+          <div id="assistantsPanelContent" style="display:none;padding:0 18px 14px">
+            <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:12px">يستطيع المساعد إضافة الطلاب وتسجيل الحضور والدرجات — بدون وصول للخزنة أو الأرشيف.</p>
+            <div id="assistants-list"></div>
+            <button class="btn btn-secondary" style="margin-top:10px" onclick="saveAllAssistants()"><i class="fas fa-save"></i> حفظ جميع المساعدين</button>
+            <div id="assistantStatus" style="margin-top:8px;font-size:0.82rem;color:var(--text-muted)"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -3903,23 +3918,32 @@ function loadExpenses() {
 // 📅 LOAD EXAM VISIBILITY DATA (for parent view)
 // =============================================
 function loadExamVisibilityData() {
-  // تحميل بيانات الامتحانات للتحقق من visibilityDate
+  // تحميل بيانات الامتحانات للتحقق من visibilityDate - لكل المراحل
   db.ref(`monthData/${currentMonth}/_examSchedules`).on('value', snap => {
-    const schedules = snap.val() || {};
+    const allSchedules = snap.val() || {};
     window._examVisibilityData = {};
     
-    // تحويل visibilityDate من ISO string إلى timestamp
-    for (let i = 1; i <= 8; i++) {
-      const examKey = `e${i}`;
-      const schedule = schedules[examKey];
-      if (schedule && schedule.visibilityDate) {
-        try {
-          window._examVisibilityData[examKey] = new Date(schedule.visibilityDate).getTime();
-        } catch (e) {
-          console.warn(`⚠️ Invalid visibilityDate for ${examKey}:`, schedule.visibilityDate);
+    // Loop through all grades
+    Object.keys(allSchedules).forEach(grade => {
+      const gradeSchedules = allSchedules[grade] || {};
+      
+      // تحويل visibilityDate من ISO string إلى timestamp لكل امتحان
+      for (let i = 1; i <= 8; i++) {
+        const examKey = `e${i}`;
+        const schedule = gradeSchedules[examKey];
+        if (schedule && schedule.visibilityDate) {
+          try {
+            // Store by grade and exam key
+            if (!window._examVisibilityData[grade]) {
+              window._examVisibilityData[grade] = {};
+            }
+            window._examVisibilityData[grade][examKey] = new Date(schedule.visibilityDate).getTime();
+          } catch (e) {
+            console.warn(`⚠️ Invalid visibilityDate for ${grade}/${examKey}:`, schedule.visibilityDate);
+          }
         }
       }
-    }
+    });
     
     console.log(`📅 Loaded exam visibility data:`, window._examVisibilityData);
     
@@ -7634,6 +7658,7 @@ function checkSafePin() {
       renderBooks();
       loadAssistantAccountUI();
       loadObserverAccountUI();
+      restoreTreasurySectionStates();
     }, 100);
     
     toast('تم فتح الخزنة','success');
@@ -7642,6 +7667,55 @@ function checkSafePin() {
     ['pin1','pin2','pin3','pin4'].forEach(id => { document.getElementById(id).value = ''; });
     document.getElementById('pin1').focus();
     setTimeout(() => { document.getElementById('pinErr').style.display = 'none'; }, 2000);
+  }
+}
+
+function restoreTreasurySectionStates() {
+  // Restore saved states from localStorage - all sections start collapsed by default
+  const incomeOpen = localStorage.getItem('treasuryIncomeOpen') === 'true';
+  const expenseOpen = localStorage.getItem('treasuryExpenseOpen') === 'true';
+  const booksOpen = localStorage.getItem('treasuryBooksOpen') === 'true';
+  const observersOpen = localStorage.getItem('treasuryObserversOpen') === 'true';
+  const assistantsOpen = localStorage.getItem('treasuryAssistantsOpen') === 'true';
+  
+  // Income section
+  const incomeWrap = document.getElementById('incomeTableWrap');
+  const incomeIcon = document.getElementById('income-toggle-icon');
+  if (incomeWrap && incomeIcon) {
+    incomeWrap.style.display = incomeOpen ? 'block' : 'none';
+    incomeIcon.style.transform = incomeOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+  
+  // Expense section
+  const expenseWrap = document.getElementById('expenseTableWrap');
+  const expenseIcon = document.getElementById('expense-toggle-icon');
+  if (expenseWrap && expenseIcon) {
+    expenseWrap.style.display = expenseOpen ? 'block' : 'none';
+    expenseIcon.style.transform = expenseOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+  
+  // Books section
+  const booksContent = document.getElementById('booksPanelContent');
+  const booksIcon = document.getElementById('books-toggle-icon');
+  if (booksContent && booksIcon) {
+    booksContent.style.display = booksOpen ? 'block' : 'none';
+    booksIcon.style.transform = booksOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+  
+  // Observers section
+  const observersContent = document.getElementById('observersPanelContent');
+  const observersIcon = document.getElementById('observers-toggle-icon');
+  if (observersContent && observersIcon) {
+    observersContent.style.display = observersOpen ? 'block' : 'none';
+    observersIcon.style.transform = observersOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+  
+  // Assistants section
+  const assistantsContent = document.getElementById('assistantsPanelContent');
+  const assistantsIcon = document.getElementById('assistants-toggle-icon');
+  if (assistantsContent && assistantsIcon) {
+    assistantsContent.style.display = assistantsOpen ? 'block' : 'none';
+    assistantsIcon.style.transform = assistantsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
   }
 }
 
@@ -7867,9 +7941,11 @@ function toggleIncomeList() {
   if (wrapEl.style.display === 'none') {
     wrapEl.style.display = 'block';
     iconEl.style.transform = 'rotate(180deg)';
+    localStorage.setItem('treasuryIncomeOpen', 'true');
   } else {
     wrapEl.style.display = 'none';
     iconEl.style.transform = 'rotate(0deg)';
+    localStorage.setItem('treasuryIncomeOpen', 'false');
   }
 }
 
@@ -8277,9 +8353,59 @@ function toggleExpenseList() {
   if (wrapEl.style.display === 'none') {
     wrapEl.style.display = 'block';
     iconEl.style.transform = 'rotate(180deg)';
+    localStorage.setItem('treasuryExpenseOpen', 'true');
   } else {
     wrapEl.style.display = 'none';
     iconEl.style.transform = 'rotate(0deg)';
+    localStorage.setItem('treasuryExpenseOpen', 'false');
+  }
+}
+
+function toggleBooksPanel() {
+  const contentEl = document.getElementById('booksPanelContent');
+  const iconEl = document.getElementById('books-toggle-icon');
+  if (!contentEl || !iconEl) return;
+  
+  if (contentEl.style.display === 'none') {
+    contentEl.style.display = 'block';
+    iconEl.style.transform = 'rotate(180deg)';
+    localStorage.setItem('treasuryBooksOpen', 'true');
+  } else {
+    contentEl.style.display = 'none';
+    iconEl.style.transform = 'rotate(0deg)';
+    localStorage.setItem('treasuryBooksOpen', 'false');
+  }
+}
+
+function toggleObserversPanel() {
+  const contentEl = document.getElementById('observersPanelContent');
+  const iconEl = document.getElementById('observers-toggle-icon');
+  if (!contentEl || !iconEl) return;
+  
+  if (contentEl.style.display === 'none') {
+    contentEl.style.display = 'block';
+    iconEl.style.transform = 'rotate(180deg)';
+    localStorage.setItem('treasuryObserversOpen', 'true');
+  } else {
+    contentEl.style.display = 'none';
+    iconEl.style.transform = 'rotate(0deg)';
+    localStorage.setItem('treasuryObserversOpen', 'false');
+  }
+}
+
+function toggleAssistantsPanel() {
+  const contentEl = document.getElementById('assistantsPanelContent');
+  const iconEl = document.getElementById('assistants-toggle-icon');
+  if (!contentEl || !iconEl) return;
+  
+  if (contentEl.style.display === 'none') {
+    contentEl.style.display = 'block';
+    iconEl.style.transform = 'rotate(180deg)';
+    localStorage.setItem('treasuryAssistantsOpen', 'true');
+  } else {
+    contentEl.style.display = 'none';
+    iconEl.style.transform = 'rotate(0deg)';
+    localStorage.setItem('treasuryAssistantsOpen', 'false');
   }
 }
 
@@ -8524,7 +8650,7 @@ function buildParentStudentCard(id) {
   const gradeMaxScores = (window._examMaxScoresByGrade && window._examMaxScoresByGrade[s.grade]) || {};
   
   // ✅ تحميل بيانات الامتحانات للتحقق من visibilityDate
-  const examVisibility = window._examVisibilityData || {};
+  const examVisibility = (window._examVisibilityData && window._examVisibilityData[s.grade]) || {};
   
   // حساب المجموع الكلي بناءً على الدرجات الفعلية والقصوى
   let totalScore = 0;
